@@ -1,10 +1,10 @@
 # ⚛️🛡️ NexGuard XDR — A Revolução da Proteção Quântica
 
 <p>
-  <a href="LICENSE"><img src="https://img. shields.io/badge/License-MIT-ff3b5c?style=for-the-badge&labelColor=060b14" alt="License: MIT" /></a>
-  <img src="https://img. shields.io/badge/Version-4.4.1-00f0ff?style=for-the-badge&labelColor=060b14" alt="Version" />
-  <img src="https://img. shields.io/badge/Platform-Linux_%7C_Windows-00e676?style=for-the-badge&labelColor=060b14" alt="Platform" />
-  <img src="https://img. shields.io/badge/AI_Copilot-Active_24%2F7-ffbe0b?style=for-the-badge&labelColor=060b14" alt="AI Copilot" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-ff3b5c?style=for-the-badge&labelColor=060b14" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/Version-4.4.1-00f0ff?style=for-the-badge&labelColor=060b14" alt="Version" />
+  <img src="https://img.shields.io/badge/Platform-Linux_%7C_Windows-00e676?style=for-the-badge&labelColor=060b14" alt="Platform" />
+  <img src="https://img.shields.io/badge/AI_Copilot-Active_24%2F7-ffbe0b?style=for-the-badge&labelColor=060b14" alt="AI Copilot" />
 </p>
 
 > **Plataforma Autônoma de Defesa Cibernética Híbrida (Endpoint OS + Identidade Gamer/Social + Carteira Nativa Pós-Quântica + Navegador Blindado).**
