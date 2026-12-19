@@ -2,4 +2,4 @@ venv/
 __pycache__/
 *.pyc
 data/
-*.html
+NexGuard_Relatorio_Forense_*.html
