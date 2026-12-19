@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 data/
 NexGuard_Relatorio_Forense_*.html
+build/
+dist/
+*.spec

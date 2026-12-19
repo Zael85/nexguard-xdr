@@ -4,7 +4,13 @@ from core.fim.monitor import scan_integrity
 from core.intrusion_detector.detector import inspect_connections
 from core.soar.responder import log_forensic, get_forensic_logs, block_ip, toggle_quarantine
 
-app = Flask(__name__, template_folder='ui/templates', static_folder='ui/static')
+import sys
+
+def resource_path(relative_path):
+    base_path = getattr(sys, '_MEIPASS', os.path.abspath("."))
+    return os.path.join(base_path, relative_path)
+
+app = Flask(__name__, template_folder=resource_path('ui/templates'), static_folder=resource_path('ui/static'))
 PROFILE_PATH = 'data/profiles/user_profile.json'
 WALLETS_PATH = 'data/profiles/web3_wallets.json'
 QUARANTINE_STATE = {"active": False, "anti_clipper": True}
