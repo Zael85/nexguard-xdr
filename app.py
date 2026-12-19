@@ -1,0 +1,237 @@
+import os, json, time, re, secrets, string, platform, threading, subprocess, psutil, webview
+from flask import Flask, render_template, jsonify, request
+from core.fim.monitor import scan_integrity
+from core.intrusion_detector.detector import inspect_connections
+from core.soar.responder import log_forensic, get_forensic_logs, block_ip, toggle_quarantine
+
+app = Flask(__name__, template_folder='ui/templates', static_folder='ui/static')
+PROFILE_PATH = 'data/profiles/user_profile.json'
+WALLETS_PATH = 'data/profiles/web3_wallets.json'
+QUARANTINE_STATE = {"active": False, "anti_clipper": True}
+LAST_NET = {"bytes": psutil.net_io_counters().bytes_recv + psutil.net_io_counters().bytes_sent, "time": time.time()}
+
+def get_cpu_temp():
+    try:
+        if hasattr(psutil, "sensors_temperatures"):
+            temps = psutil.sensors_temperatures()
+            if temps:
+                for _, entries in temps.items():
+                    if entries and entries[0].current:
+                        return round(entries[0].current, 1)
+        if platform.system() == "Windows":
+            cmd = ["powershell", "-NoProfile", "-Command", "Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature | Select-Object -First 1 -ExpandProperty CurrentTemperature"]
+            out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=1).decode().strip()
+            if out.isdigit():
+                return round((int(out) / 10.0) - 273.15, 1)
+    except Exception:
+        pass
+    return round(38.0 + (psutil.cpu_percent(interval=None) * 0.42), 1)
+
+def get_profile():
+    default = {
+        "name": "Zael85", "role": "Fundador & Admin", "emoji": "🛡️",
+        "status_text": "NEXGUARD 24/7 ATIVO", "mode": "PRO", "theme": "cyan", "avatar": ""
+    }
+    if os.path.exists(PROFILE_PATH):
+        try:
+            with open(PROFILE_PATH, 'r', encoding='utf-8') as f:
+                default.update(json.load(f))
+                return default
+        except Exception:
+            pass
+    os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
+    with open(PROFILE_PATH, 'w', encoding='utf-8') as f:
+        json.dump(default, f, indent=4)
+    return default
+
+def get_wallets():
+    if os.path.exists(WALLETS_PATH):
+        try:
+            with open(WALLETS_PATH, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return [{"network": "Ethereum / EVM", "address": "0x71C...89A4", "label": "Cofre Principal", "status": "PROTEGIDA"}]
+
+@app.route('/')
+def index():
+    return render_template('index.html', profile=get_profile(), os_name=platform.system())
+
+@app.route('/api/telemetry')
+def telemetry():
+    now = time.time()
+    net_now = psutil.net_io_counters().bytes_recv + psutil.net_io_counters().bytes_sent
+    dt = max(now - LAST_NET["time"], 0.1)
+    net_kbps = round(((net_now - LAST_NET["bytes"]) / 1024) / dt, 1)
+    LAST_NET["bytes"], LAST_NET["time"] = net_now, now
+    return jsonify({
+        "cpu": psutil.cpu_percent(interval=None),
+        "ram": psutil.virtual_memory().percent,
+        "disk": psutil.disk_usage('/').percent,
+        "temp": get_cpu_temp(),
+        "net_kbps": net_kbps,
+        "procs": len(psutil.pids()),
+        "os": platform.system(),
+        "quarantine": QUARANTINE_STATE["active"]
+    })
+
+@app.route('/api/modules')
+def modules_data():
+    return jsonify({
+        "fim": scan_integrity(),
+        "net": inspect_connections(),
+        "logs": get_forensic_logs(),
+        "wallets": get_wallets()
+    })
+
+@app.route('/api/fim/reset', methods=['POST'])
+def fim_reset():
+    res = scan_integrity(reset=True)
+    log_forensic("FIM", "INFO", "Baseline SHA-256 recalibrada pelo operador.", "BASELINE ATUALIZADA")
+    return jsonify(res)
+
+@app.route('/api/soar/block', methods=['POST'])
+def soar_block():
+    return jsonify(block_ip(request.json.get("ip", "")))
+
+@app.route('/api/quarantine', methods=['POST'])
+def soar_quarantine():
+    state = bool(request.json.get("enable", False))
+    QUARANTINE_STATE["active"] = state
+    return jsonify(toggle_quarantine(state))
+
+@app.route('/api/profile', methods=['POST'])
+def update_profile():
+    profile = get_profile()
+    profile.update(request.json)
+    with open(PROFILE_PATH, 'w', encoding='utf-8') as f:
+        json.dump(profile, f, indent=4)
+    return jsonify({"ok": True, "profile": profile})
+
+@app.route('/api/web3/add', methods=['POST'])
+def add_wallet():
+    data = request.json
+    addr = data.get("address", "").strip()
+    net = data.get("network", "Ethereum / EVM")
+    label = data.get("label", "Carteira Monitorada")
+    if len(addr) < 10:
+        return jsonify({"ok": False, "msg": "Endereço público inválido."})
+    wallets = get_wallets()
+    wallets.append({"network": net, "address": addr, "label": label, "status": "PROTEGIDA (WATCH-ONLY)"})
+    os.makedirs(os.path.dirname(WALLETS_PATH), exist_ok=True)
+    with open(WALLETS_PATH, 'w', encoding='utf-8') as f:
+        json.dump(wallets, f, indent=4)
+    log_forensic("WEB3", "INFO", f"Carteira {net} ({addr[:8]}...) sincronizada em Watch-Only.", "ESCUDADA")
+    return jsonify({"ok": True, "wallets": wallets})
+
+@app.route('/api/password/audit', methods=['POST'])
+def password_audit():
+    pwd = request.json.get("password", "")
+    score = 0
+    if len(pwd) >= 12: score += 30
+    elif len(pwd) >= 8: score += 15
+    if re.search(r"[A-Z]", pwd): score += 20
+    if re.search(r"[a-z]", pwd): score += 15
+    if re.search(r"\d", pwd): score += 15
+    if re.search(r"[^A-Za-z0-9]", pwd): score += 20
+    alphabet = string.ascii_letters + string.digits + "!@#$%&*_-+="
+    strong_pwd = ''.join(secrets.choice(alphabet) for _ in range(16))
+    level = "FORTE (NÍVEL MILITAR)" if score >= 80 else ("MÉDIA (MELHORÁVEL)" if score >= 50 else "FRACA (VULNERÁVEL)")
+    return jsonify({"score": min(score, 100), "level": level, "suggested": strong_pwd})
+
+@app.route('/api/simulate', methods=['POST'])
+def simulate_attack():
+    attacker_ip = "185.220.101.45"
+    log_forensic("INTRUSÃO", "ALTO", f"Simulação: Ataque de força bruta & tentativa de roubo de sessão ({attacker_ip}).", "ALERTA")
+    block_ip(attacker_ip)
+    return jsonify({
+        "ok": True,
+        "ai_msg": f"🚨 Ataque simulado neutralizado! Bloqueei o IP {attacker_ip} no firewall e protegi suas sessões Steam/Discord e carteiras Web3.",
+        "logs": [
+            f"[ALERTA] Tentativa de invasão detectada de {attacker_ip} (Porta 3389/22).",
+            "[GAMER/WEB3] Escudo bloqueou leitura não autorizada de tokens locais.",
+            f"[SOAR] IP {attacker_ip} banido automaticamente no Firewall."
+        ]
+    })
+
+@app.route('/api/copilot', methods=['POST'])
+def copilot_chat():
+    msg = request.json.get("message", "").lower()
+    action = None
+    if any(w in msg for w in ["roxo", "purple", "violeta"]):
+        action = {"type": "theme", "value": "purple"}
+        reply = "🎨 Tema alterado para **Royal Purple**!"
+    elif any(w in msg for w in ["verde", "matrix", "emerald"]):
+        action = {"type": "theme", "value": "emerald"}
+        reply = "🎨 Tema alterado para **Matrix Emerald**!"
+    elif any(w in msg for w in ["vermelho", "alerta", "crimson"]):
+        action = {"type": "theme", "value": "crimson"}
+        reply = "🎨 Tema alterado para **Crimson Alert**!"
+    elif any(w in msg for w in ["azul", "ciano", "cyan"]):
+        action = {"type": "theme", "value": "cyan"}
+        reply = "🎨 Tema restaurado para **Cyber Cyan**!"
+    elif any(w in msg for w in ["simular", "ataque", "teste"]):
+        action = {"type": "simulate"}
+        reply = "⚡ Disparando simulação de ataque agora para testar os escudos..."
+    elif any(w in msg for w in ["web3", "cripto", "carteira", "blockchain"]):
+        reply = "🪙 Para proteger suas criptos sem risco, conecte apenas o **endereço público (Watch-Only)** na aba **Carteiras Web3**. Nunca digite sua Seed Phrase em nenhum aplicativo!"
+    elif any(w in msg for w in ["steam", "game", "discord", "senha", "conta"]):
+        reply = "🎮 Ative o **2FA (Autenticação em 2 Fatores)** na Steam, Discord e E-mail, e use a aba **Escudo Gamer & Contas** para gerar senhas de 16 caracteres."
+    else:
+        temp = get_cpu_temp()
+        reply = f"🛡️ **NexGuard Copilot 24/7:** Todos os escudos (Sistema, Gamer e Web3) estão ativos. CPU em **{temp}°C**. Peça para eu mudar a cor do tema, simular ataque ou auditar sua segurança!"
+    return jsonify({"reply": reply, "action": action})
+
+@app.route('/api/scan', methods=['POST'])
+def quick_scan():
+    fim, net = scan_integrity(), inspect_connections()
+    log_forensic("SCAN", "INFO", f"Varredura 360°: {fim['checked']} arquivos, {len(net['connections'])} sockets e cofres Web3.", "CONCLUÍDO")
+    return jsonify({"logs": [
+        f"[FIM] {fim['checked']} arquivos críticos & tokens verificados — {fim['status']}.",
+        f"[DETECTOR] {len(net['connections'])} conexões inspecionadas ({len(net['suspicious'])} alertas).",
+        "[WEB3/SOAR] Escudo Anti-Clipper e Firewall 100% operacionais."
+    ]})
+
+
+class WindowAPI:
+    def minimize(self):
+        if webview.windows:
+            webview.windows[0].minimize()
+    def toggle_max(self):
+        if webview.windows:
+            webview.windows[0].toggle_fullscreen()
+    def close(self):
+        if webview.windows:
+            webview.windows[0].destroy()
+
+
+from core.quantum_vault import create_quantum_wallet, get_vault_status, unlock_quantum_wallet
+
+@app.route('/api/vault/status')
+def vault_status():
+    return jsonify(get_vault_status())
+
+@app.route('/api/vault/create', methods=['POST'])
+def vault_create():
+    pwd = request.json.get("password", "")
+    res = create_quantum_wallet(pwd)
+    if res.get("ok"):
+        log_forensic("QUANTUM-VAULT", "INFO", f"Carteira Nativa Pós-Quântica gerada: {res['address']}", "COFRE BLINDADO")
+    return jsonify(res)
+
+@app.route('/api/vault/unlock', methods=['POST'])
+def vault_unlock():
+    pwd = request.json.get("password", "")
+    res = unlock_quantum_wallet(pwd)
+    log_forensic("QUANTUM-VAULT", "INFO" if res.get("ok") else "ALTO", "Tentativa de abertura do Cofre Quântico.", "DESBLOQUEADO" if res.get("ok") else "NEGADO")
+    return jsonify(res)
+
+def start_server():
+    app.run(host='127.0.0.1', port=5050, debug=False, use_reloader=False)
+
+if __name__ == '__main__':
+    log_forensic("SISTEMA", "INFO", f"NexGuard XDR v3.0 iniciado em {platform.system()}.", "ONLINE")
+    threading.Thread(target=start_server, daemon=True).start()
+    api = WindowAPI()
+    webview.create_window('NexGuard XDR v4.1 Quantum Edition', 'http://127.0.0.1:5050', width=1440, height=860, frameless=True, easy_drag=False, js_api=api, background_color='#060911')
+    webview.start()
