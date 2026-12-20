@@ -739,3 +739,40 @@ body[data-theme='frost'] { --accent: #7dd3fc; --green: #34d399; --border: rgba(1
 }
 .sk-row:hover { border-color: var(--accent); background: rgba(12, 20, 36, 0.92); }
 .sk-coin-badge { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: #040812; }
+/* === QUANTUM XDR HYPNOTIC HUD: ORBITAL BORDERS, SONAR & FLUID MOTION === */
+@property --border-angle { syntax: '<angle>'; inherits: true; initial-value: 0turn; }
+@keyframes spinBorder { to { --border-angle: 1turn; } }
+@keyframes radarSweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes tabReveal { from { opacity: 0; transform: translateY(6px) scale(0.992); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.tab-pane.active { animation: tabReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.hero-monitor, .starkey-hero {
+    --border-angle: 0turn;
+    border: 1.5px solid transparent !important;
+    background-image: linear-gradient(rgba(7, 13, 24, var(--glass-alpha, 0.72)), rgba(7, 13, 24, var(--glass-alpha, 0.72))),
+                      conic-gradient(from var(--border-angle), transparent 20%, var(--accent) 50%, var(--green) 65%, transparent 85%) !important;
+    background-origin: border-box !important;
+    background-clip: padding-box, border-box !important;
+    animation: spinBorder 6s linear infinite;
+}
+.v-card, .g-item, .set-card, .sk-row {
+    transition: transform 0.22s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+.v-card:hover, .g-item:hover, .set-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent) !important;
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 22%, rgba(0,0,0,0.6)) !important;
+}
+.mini-radar {
+    box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 24%, transparent), inset 0 0 22px color-mix(in srgb, var(--green) 16%, transparent) !important;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent) !important;
+}
+.mini-radar::before {
+    content: ''; position: absolute; inset: 18px; border-radius: 50%;
+    border: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.mini-radar::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, color-mix(in srgb, var(--green) 42%, transparent) 0deg, transparent 75deg);
+    animation: radarSweep 3.2s linear infinite;
+    pointer-events: none;
+}

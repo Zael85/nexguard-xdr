@@ -959,3 +959,55 @@ async function exportForensicReport() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `QuantumXDR_Forensic_${Date.now()}.txt`; a.click();
     appendLog('[FORENSE] Dossiê forense exportado para o computador.');
 }
+// === HYPNOTIC TRIPLE ECG ENGINE & SPECTRUM ===
+let subWave = [], specPhase = 0;
+drawECG = function() {
+    if (!canvas) return;
+    if (!canvas.width) resizeCanvas();
+    const w = canvas.width, h = canvas.height, mid = h / 2;
+    ctx.clearRect(0, 0, w, h);
+    const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00f3ff';
+    const green = getComputedStyle(document.body).getPropertyValue('--green').trim() || '#00ff88';
+    // Grade holográfica
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)'; ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    // Espectro quântico na base
+    specPhase += 0.06;
+    const bars = 36, bw = w / bars;
+    for (let b = 0; b < bars; b++) {
+        const bh = (Math.sin(specPhase + b * 0.45) + 1.2) * (6 + currentCpu * 0.14);
+        ctx.fillStyle = accent + '22';
+        ctx.fillRect(b * bw + 2, h - bh, bw - 4, bh);
+    }
+    // Cálculo do pulso cardíaco + onda harmônica de rede
+    const bpmFactor = 0.9 + (currentCpu / 65);
+    phase = (phase + bpmFactor) % 90;
+    const amp = (h * 0.33) * (0.78 + (currentCpu / 150));
+    let yVal = mid;
+    if (phase >= 10 && phase < 18) yVal = mid - Math.sin(((phase - 10) / 8) * Math.PI) * (amp * 0.24);
+    else if (phase >= 24 && phase < 27) yVal = mid + ((phase - 24) / 3) * (amp * 0.26);
+    else if (phase >= 27 && phase < 31) yVal = mid + (amp * 0.26) - Math.sin(((phase - 27) / 4) * Math.PI) * (amp * 1.28);
+    else if (phase >= 31 && phase < 35) yVal = mid + Math.sin(((phase - 31) / 4) * Math.PI) * (amp * 0.46);
+    else if (phase >= 44 && phase < 56) yVal = mid - Math.sin(((phase - 44) / 12) * Math.PI) * (amp * 0.34);
+    else yVal = mid + Math.sin(phase * 0.4) * 1.4;
+    const yHarmonic = mid + Math.sin(specPhase * 1.8) * (amp * 0.28) + Math.cos(specPhase * 0.9) * 5;
+    ecgData.push(yVal); subWave.push(yHarmonic);
+    const maxPts = Math.floor(w / 1.5);
+    while (ecgData.length > maxPts) { ecgData.shift(); subWave.shift(); }
+    // Onda secundária (Telemetria Neural)
+    ctx.beginPath(); ctx.strokeStyle = accent + '55'; ctx.lineWidth = 1.4;
+    for (let i = 0; i < subWave.length; i++) { const px = i * 1.5; if (i === 0) ctx.moveTo(px, subWave[i]); else ctx.lineTo(px, subWave[i]); }
+    ctx.stroke();
+    // Onda principal com brilho neon
+    ctx.beginPath(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = green; ctx.lineWidth = 2.4; ctx.shadowBlur = 14; ctx.shadowColor = green;
+    for (let i = 0; i < ecgData.length; i++) { const px = i * 1.5; if (i === 0) ctx.moveTo(px, ecgData[i]); else ctx.lineTo(px, ecgData[i]); }
+    ctx.stroke();
+    if (ecgData.length > 0) {
+        const lx = (ecgData.length - 1) * 1.5, ly = ecgData[ecgData.length - 1];
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(lx, ly, 3.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    requestAnimationFrame(drawECG);
+};
