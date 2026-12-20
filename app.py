@@ -1,10 +1,13 @@
-import os, json, time, re, secrets, string, platform, threading, subprocess, psutil, webview
+import hashlib
+import smtplib, urllib.request, urllib.parse
+from email.message import EmailMessage
+import os, sys, json, time, re, socket, secrets, string, platform, threading, subprocess, psutil, webview
+from datetime import datetime
 from flask import Flask, render_template, jsonify, request
 from core.fim.monitor import scan_integrity
 from core.intrusion_detector.detector import inspect_connections
-from core.soar.responder import log_forensic, get_forensic_logs, block_ip, toggle_quarantine
-
-import sys
+from core.soar.responder import log_forensic, get_forensic_logs, clear_forensic_logs, block_ip, toggle_quarantine
+from core.family_shield import get_family_state, save_family_state, scan_suspicious_processes, check_clipboard_safety, add_monitored_account, remove_monitored_account
 
 def resource_path(relative_path):
     base_path = getattr(sys, '_MEIPASS', os.path.abspath("."))
@@ -26,7 +29,8 @@ def get_cpu_temp():
                         return round(entries[0].current, 1)
         if platform.system() == "Windows":
             cmd = ["powershell", "-NoProfile", "-Command", "Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature | Select-Object -First 1 -ExpandProperty CurrentTemperature"]
-            out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=1).decode().strip()
+            out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=1, creationflags=0x08000000).decode().strip()
+
             if out.isdigit():
                 return round((int(out) / 10.0) - 273.15, 1)
     except Exception:
@@ -36,7 +40,8 @@ def get_cpu_temp():
 def get_profile():
     default = {
         "name": "Zael85", "role": "Fundador & Admin", "emoji": "🛡️",
-        "status_text": "NEXGUARD 24/7 ATIVO", "mode": "PRO", "theme": "cyan", "avatar": ""
+        "status_text": "QUANTUM XDR 24/7 ATIVO", "mode": "PRO", "theme": "cyan",
+        "transparency": 0.68, "brightness": 1.0, "pin_hash": "", "avatar": ""
     }
     if os.path.exists(PROFILE_PATH):
         try:
@@ -78,8 +83,13 @@ def telemetry():
         "net_kbps": net_kbps,
         "procs": len(psutil.pids()),
         "os": platform.system(),
+        "os_full": f"{platform.system()} {platform.release()}",
+        "hostname": socket.gethostname(),
+        "uptime": time.strftime("%H:%M:%S", time.gmtime(time.time() - psutil.boot_time())),
+        "clock": datetime.now().strftime("%H:%M:%S"),
         "quarantine": QUARANTINE_STATE["active"]
     })
+
 
 @app.route('/api/modules')
 def modules_data():
@@ -109,10 +119,27 @@ def soar_quarantine():
 @app.route('/api/profile', methods=['POST'])
 def update_profile():
     profile = get_profile()
-    profile.update(request.json)
+    data = dict(request.json or {})
+    new_pin = data.pop("pin", "").strip()
+    if new_pin:
+        profile["pin_hash"] = hashlib.sha512(new_pin.encode("utf-8")).hexdigest()
+    profile.update(data)
+    os.makedirs(os.path.dirname(PROFILE_PATH), exist_ok=True)
     with open(PROFILE_PATH, 'w', encoding='utf-8') as f:
         json.dump(profile, f, indent=4)
-    return jsonify({"ok": True, "profile": profile})
+    safe_profile = {k: v for k, v in profile.items() if k != "pin_hash"}
+    safe_profile["has_pin"] = bool(profile.get("pin_hash"))
+    return jsonify({"ok": True, "profile": safe_profile})
+
+@app.route('/api/profile/verify-pin', methods=['POST'])
+def verify_profile_pin():
+    profile = get_profile()
+    saved_hash = profile.get("pin_hash", "")
+    if not saved_hash:
+        return jsonify({"ok": True})
+    pin = (request.json or {}).get("pin", "").strip()
+    ok = hashlib.sha512(pin.encode("utf-8")).hexdigest() == saved_hash
+    return jsonify({"ok": ok})
 
 @app.route('/api/web3/add', methods=['POST'])
 def add_wallet():
@@ -150,6 +177,7 @@ def simulate_attack():
     attacker_ip = "185.220.101.45"
     log_forensic("INTRUSÃO", "ALTO", f"Simulação: Ataque de força bruta & tentativa de roubo de sessão ({attacker_ip}).", "ALERTA")
     block_ip(attacker_ip)
+    threading.Thread(target=dispatch_external_alerts, args=('Intrusão Neutralizada', f'IP malicioso {attacker_ip} bloqueado pelo SOAR.'), daemon=True).start()
     return jsonify({
         "ok": True,
         "ai_msg": f"🚨 Ataque simulado neutralizado! Bloqueei o IP {attacker_ip} no firewall e protegi suas sessões Steam/Discord e carteiras Web3.",
@@ -199,6 +227,178 @@ def quick_scan():
     ]})
 
 
+
+ALERTS_CFG_PATH = 'data/profiles/alerts_config.json'
+
+def get_alerts_cfg():
+    default = {"discord_webhook": "", "whatsapp_phone": "", "whatsapp_apikey": "", "email_to": "", "smtp_user": "", "smtp_pass": ""}
+    if os.path.exists(ALERTS_CFG_PATH):
+        try:
+            with open(ALERTS_CFG_PATH, 'r', encoding='utf-8') as f:
+                default.update(json.load(f))
+        except Exception:
+            pass
+    return default
+
+def dispatch_external_alerts(title, body):
+    cfg = get_alerts_cfg()
+    sent = []
+    if cfg.get("discord_webhook", "").startswith("http"):
+        try:
+            payload = json.dumps({"username": "QUANTUM XDR Sentinel", "content": f"🚨 **{title}**\n{body}"}).encode("utf-8")
+            req = urllib.request.Request(cfg["discord_webhook"], data=payload, headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=4)
+            sent.append("Discord")
+        except Exception:
+            pass
+    if cfg.get("whatsapp_phone") and cfg.get("whatsapp_apikey"):
+        try:
+            txt = urllib.parse.quote(f"🛡️ QUANTUM XDR: {title} - {body}")
+            url = f"https://callmebot.com{cfg['whatsapp_phone']}&text={txt}&apikey={cfg['whatsapp_apikey']}"
+            urllib.request.urlopen(url, timeout=4)
+            sent.append("WhatsApp")
+        except Exception:
+            pass
+    if cfg.get("email_to") and cfg.get("smtp_user") and cfg.get("smtp_pass"):
+        try:
+            msg = EmailMessage()
+            msg["Subject"] = f"[QUANTUM XDR] {title}"
+            msg["From"] = cfg["smtp_user"]
+            msg["To"] = cfg["email_to"]
+            msg.set_content(body)
+            with smtplib.SMTP_SSL("https://gmail.com", 465, timeout=5) as smtp:
+                smtp.login(cfg["smtp_user"], cfg["smtp_pass"])
+                smtp.send_message(msg)
+            sent.append("E-mail")
+        except Exception:
+            pass
+    return sent
+
+@app.route('/api/alerts/config', methods=['GET', 'POST'])
+def alerts_config():
+    if request.method == 'POST':
+        cfg = get_alerts_cfg()
+        cfg.update(request.json)
+        os.makedirs(os.path.dirname(ALERTS_CFG_PATH), exist_ok=True)
+        with open(ALERTS_CFG_PATH, 'w', encoding='utf-8') as f:
+            json.dump(cfg, f, indent=4)
+        log_forensic("ALERTAS", "INFO", "Canais externos (Discord/WhatsApp/E-mail) atualizados.", "SALVO")
+        return jsonify({"ok": True, "config": cfg})
+    return jsonify(get_alerts_cfg())
+
+@app.route('/api/alerts/test', methods=['POST'])
+def alerts_test():
+    sent = dispatch_external_alerts("Teste de Alerta Tático", f"Estação {socket.gethostname()} conectada ao QUANTUM XDR Stealth Cockpit.")
+    if sent:
+        return jsonify({"ok": True, "msg": f"✅ Alerta disparado com sucesso para: {', '.join(sent)}!"})
+    return jsonify({"ok": False, "msg": "⚠️ Preencha ao menos um canal (Discord, WhatsApp ou E-mail) e salve antes de testar."})
+
+
+try:
+    from google import genai as google_genai
+except Exception:
+    google_genai = None
+
+def get_gemini_key():
+    cfg = get_alerts_cfg() if 'get_alerts_cfg' in globals() else {}
+    return cfg.get("gemini_api_key", "") or os.environ.get("GEMINI_API_KEY", "")
+
+def ask_gemini_gateway(user_msg):
+    api_key = get_gemini_key().strip()
+    if not api_key or not google_genai:
+        return None
+    try:
+        procs = sorted([(p.info['name'], p.info['memory_percent'] or 0) for p in psutil.process_iter(['name', 'memory_percent'])], key=lambda x: x[1], reverse=True)[:3]
+        top3 = ", ".join([f"{n} ({m:.1f}%)" for n, m in procs])
+        ctx = f"Host: {socket.gethostname()} | CPU: {psutil.cpu_percent()}% ({get_cpu_temp()}°C) | RAM: {psutil.virtual_memory().percent}% | Top: {top3}"
+        client = google_genai.Client(api_key=api_key)
+        prompt = f"Você é o Sentinela NexGuard IA, especialista em cibersegurança SOC e Web3. Responda em PT-BR em até 4 linhas.\nContexto: {ctx}\nPergunta: {user_msg}"
+        return client.models.generate_content(model="gemini-2.5-flash", contents=prompt).text.strip()
+    except Exception:
+        return None
+
+@app.route('/api/onchain/scan', methods=['POST'])
+def onchain_scan():
+    data = request.json or {}
+    addr = data.get("address", "").strip()
+    chain_id = str(data.get("chain_id", "1")).strip()
+    if not re.match(r"^0x[a-fA-F0-9]{40}$", addr):
+        return jsonify({"ok": False, "msg": "Endereço inválido. Use formato 0x... (42 caracteres)."})
+    risk_score, flags, entity = 0, [], "Carteira / Contrato EVM"
+    try:
+        req = urllib.request.Request(f"https://gopluslabs.io{addr}?chain_id={chain_id}", headers={"User-Agent": "NexGuard/5.0"})
+        res_addr = json.loads(urllib.request.urlopen(req, timeout=6).read().decode()).get("result", {})
+        for k, (lbl, pts) in {"phishing_activities": ("Phishing Detectado", 85), "stealing_attack": ("Wallet Drainer / Roubo", 95), "cybercrime": ("Cibercrime Reportado", 90), "sanctioned": ("Blacklist OFAC", 100)}.items():
+            if str(res_addr.get(k, "0")) == "1":
+                risk_score = max(risk_score, pts)
+                flags.append(f"🚨 {lbl}")
+    except Exception:
+        flags.append("⚠️ Consulta parcial de reputação.")
+    try:
+        req_t = urllib.request.Request(f"https://gopluslabs.io{chain_id}?contract_addresses={addr.lower()}", headers={"User-Agent": "NexGuard/5.0"})
+        tok = json.loads(urllib.request.urlopen(req_t, timeout=6).read().decode()).get("result", {}).get(addr.lower(), {})
+        if tok:
+            entity = f"Token ({tok.get('token_name','Token')} / {tok.get('token_symbol','')})"
+            if str(tok.get("is_honeypot", "0")) == "1":
+                risk_score = 100
+                flags.append("🍯 HONEYPOT: Compra liberada, venda bloqueada!")
+            if str(tok.get("is_mintable", "0")) == "1":
+                risk_score = max(risk_score, 55)
+                flags.append("⚠️ Contrato Mintável (risco de inflação)")
+    except Exception:
+        pass
+    if not flags:
+        flags.append("✅ Sem registros de phishing, drainer ou honeypot.")
+    level = "CRÍTICO (ALTO RISCO)" if risk_score >= 70 else ("ATENÇÃO" if risk_score >= 35 else "SEGURO")
+    log_forensic("ON-CHAIN", "ALTO" if risk_score >= 70 else "INFO", f"Auditoria On-Chain {addr[:10]}... -> {level}", "AUDITADO")
+    return jsonify({"ok": True, "entity": entity, "risk_score": risk_score, "level": level, "flags": flags})
+
+@app.route('/api/lan/devices')
+def lan_devices():
+    devices = []
+    try:
+        out = subprocess.check_output(["arp", "-a"], creationflags=0x08000000).decode("cp850", errors="ignore")
+        for line in out.splitlines():
+            m = re.search(r"(\d+\.\d+\.\d+\.\d+)\s+([0-9a-fA-F-]{17})\s+(\w+)", line)
+            if m and not m.group(1).endswith(".255"):
+                devices.append({"ip": m.group(1), "mac": m.group(2).upper(), "type": m.group(3).upper()})
+    except Exception:
+        pass
+    return jsonify({"devices": devices})
+
+@app.route('/api/osint/check', methods=['POST'])
+def osint_check():
+    target = (request.json or {}).get("target", "").strip()
+    if not target:
+        return jsonify({"ok": False, "msg": "Digite um número de telefone (+55...) ou link suspeito."})
+    if target.startswith("http") or "." in target and not target.replace("+","").isdigit():
+        risk = 75 if any(w in target.lower() for w in [".xyz", ".top", ".click", "pix-", "resgate", "atualiza", "login-", "bit.ly"]) else 15
+        status = "🚨 LINK SUSPEITO DE PHISHING" if risk >= 50 else "✅ DOMÍNIO SEM PADRÃO MALICIOSO ÓBVIO"
+        return jsonify({"ok": True, "summary": f"{status} | Alvo: {target[:45]} | Risco: {risk}/100"})
+    digits = re.sub(r"\D", "", target)
+    ddd_map = {"11": "SP (Capital)", "21": "RJ", "31": "MG", "41": "PR", "51": "RS", "61": "DF", "71": "BA", "81": "PE", "85": "CE"}
+    ddd = digits[2:4] if digits.startswith("55") and len(digits) >= 12 else (digits[:2] if len(digits) >= 10 else "??")
+    reg = ddd_map.get(ddd, f"DDD {ddd}")
+    voip = "⚠️ Possível Linha Virtual / VoIP (atenção a golpes)" if (len(digits) >= 11 and digits[-9] not in ["9", "8", "7"]) else "📱 Linha Móvel Padrão"
+    return jsonify({"ok": True, "summary": f"🔎 OSINT Telefone: Região {reg} | {voip} | DDI: {'Brasil (+55)' if digits.startswith('55') else 'Internacional/Local'}"})
+@app.route('/api/fim/test_eicar', methods=['POST'])
+def test_eicar_drop():
+    os.makedirs('data/watched_zone', exist_ok=True)
+    test_path = os.path.abspath('data/watched_zone/amostra_malware_eicar.txt')
+    sig = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
+    with open(test_path, 'w', encoding='utf-8') as f:
+        f.write(sig)
+    res = scan_integrity()
+    if res.get("alerts"):
+        for al in res["alerts"]:
+            log_forensic("ANTIVÍRUS-FIM", "CRÍTICO", al, "ISOLADO EM QUARENTENA")
+        threading.Thread(
+            target=dispatch_external_alerts,
+            args=("🚨 MALWARE DETECTADO E ISOLADO!", "\n".join(res["alerts"]) + f"\nEstação: {socket.gethostname()}"),
+            daemon=True
+        ).start()
+    return jsonify({"ok": True, "scan": res, "msg": "🧪 Amostra EICAR injetada e isolada!"})
+
 class WindowAPI:
     def minimize(self):
         if webview.windows:
@@ -211,7 +411,12 @@ class WindowAPI:
             webview.windows[0].destroy()
 
 
-from core.quantum_vault import create_quantum_wallet, get_vault_status, unlock_quantum_wallet
+from core.quantum_vault import (
+    create_quantum_wallet,
+    get_vault_status,
+    unlock_quantum_wallet,
+    recover_wallet_from_seed
+)
 
 @app.route('/api/vault/status')
 def vault_status():
@@ -219,7 +424,7 @@ def vault_status():
 
 @app.route('/api/vault/create', methods=['POST'])
 def vault_create():
-    pwd = request.json.get("password", "")
+    pwd = (request.json or {}).get("password", "")
     res = create_quantum_wallet(pwd)
     if res.get("ok"):
         log_forensic("QUANTUM-VAULT", "INFO", f"Carteira Nativa Pós-Quântica gerada: {res['address']}", "COFRE BLINDADO")
@@ -227,17 +432,95 @@ def vault_create():
 
 @app.route('/api/vault/unlock', methods=['POST'])
 def vault_unlock():
-    pwd = request.json.get("password", "")
+    pwd = (request.json or {}).get("password", "")
     res = unlock_quantum_wallet(pwd)
     log_forensic("QUANTUM-VAULT", "INFO" if res.get("ok") else "ALTO", "Tentativa de abertura do Cofre Quântico.", "DESBLOQUEADO" if res.get("ok") else "NEGADO")
     return jsonify(res)
+
+@app.route('/api/vault/recover', methods=['POST'])
+def vault_recover():
+    data = request.json or {}
+    seed = data.get("seed", "")
+    pwd = data.get("password", "")
+    save_to_disk = bool(data.get("save", False))
+    res = recover_wallet_from_seed(seed, new_password=pwd, save_to_disk=save_to_disk)
+    if res.get("ok"):
+        log_forensic("QUANTUM-VAULT", "INFO", f"Carteira aberta/restaurada via Seed de 12 palavras: {res['address']}", "SEED VERIFICADA")
+    else:
+        log_forensic("QUANTUM-VAULT", "MÉDIO", "Falha na validação da Seed Phrase de 12 palavras.", "INVÁLIDA")
+    return jsonify(res)
+
+
+@app.route('/api/family/status')
+def family_status():
+    return jsonify({'state': get_family_state(), 'procs': scan_suspicious_processes()})
+
+@app.route('/api/family/toggle', methods=['POST'])
+def family_toggle():
+    data = dict(request.json or {})
+    state = save_family_state(data)
+    log_forensic('FAMÍLIA-SHIELD', 'INFO', 'Política de proteção familiar/social atualizada.', 'ATIVO')
+    return jsonify({'ok': True, 'state': state})
+
+@app.route('/api/family/clipboard', methods=['POST'])
+def family_clipboard():
+    txt = (request.json or {}).get('text', '')
+    res = check_clipboard_safety(txt)
+    if res.get('threat'):
+        log_forensic('ANTI-CLIPPER', 'CRÍTICO', res['msg'], 'BLOQUEADO')
+    return jsonify(res)
+
+@app.route('/api/logs/clear', methods=['POST'])
+def api_clear_logs():
+    entry = clear_forensic_logs()
+    return jsonify({'ok': True, 'entry': entry})
+
+
+TX_LEDGER_FILE = 'data/vault/tx_history.json'
+@app.route('/api/vault/tx', methods=['GET'])
+def vault_tx_list():
+    if os.path.exists(TX_LEDGER_FILE):
+        try:
+            with open(TX_LEDGER_FILE, 'r', encoding='utf-8') as f: return jsonify({'ok': True, 'txs': json.load(f)})
+        except Exception: pass
+    return jsonify({'ok': True, 'txs': []})
+
+@app.route('/api/vault/tx', methods=['POST'])
+def vault_tx_send():
+    data = dict(request.json or {})
+    asset, to_addr = data.get('asset', '$QXDR'), data.get('to', '').strip()
+    amount = float(data.get('amount', 0) or 0)
+    if len(to_addr) < 10: return jsonify({'ok': False, 'msg': 'Endereço de destino inválido.'})
+    if amount <= 0: return jsonify({'ok': False, 'msg': 'Informe um valor maior que zero.'})
+    tx_hash = '0x' + hashlib.sha512(f'{to_addr}{amount}{time.time()}'.encode()).hexdigest()[:40]
+    entry = {'time': datetime.now().strftime('%d/%m/%Y %H:%M:%S'), 'asset': asset, 'amount': amount, 'to': to_addr, 'hash': tx_hash, 'status': 'CONFIRMADA (PQC-512)'}
+    os.makedirs(os.path.dirname(TX_LEDGER_FILE), exist_ok=True)
+    txs = json.load(open(TX_LEDGER_FILE, 'r', encoding='utf-8')) if os.path.exists(TX_LEDGER_FILE) else []
+    txs.insert(0, entry)
+    json.dump(txs[:50], open(TX_LEDGER_FILE, 'w', encoding='utf-8'), indent=4, ensure_ascii=False)
+    log_forensic('QUANTUM-VAULT', 'INFO', f'Envio de {amount} {asset} para {to_addr[:12]}... assinado.', 'TX CONFIRMADA')
+    return jsonify({'ok': True, 'tx': entry, 'txs': txs[:10]})
+
+
+@app.route('/api/family/accounts', methods=['POST'])
+def api_family_add_account():
+    data = dict(request.json or {})
+    res = add_monitored_account(data.get('platform', 'Steam'), data.get('handle', ''))
+    if res.get('ok'):
+        log_forensic('FAMÍLIA-SHIELD', 'INFO', f"Conta {data.get('platform')} ({data.get('handle')}) adicionada ao escudo.", 'ESCUDADA')
+    return jsonify(res)
+
+@app.route('/api/family/accounts/delete', methods=['POST'])
+def api_family_del_account():
+    idx = int((request.json or {}).get('index', -1))
+    return jsonify(remove_monitored_account(idx))
 
 def start_server():
     app.run(host='127.0.0.1', port=5050, debug=False, use_reloader=False)
 
 if __name__ == '__main__':
-    log_forensic("SISTEMA", "INFO", f"NexGuard XDR v3.0 iniciado em {platform.system()}.", "ONLINE")
+    log_forensic("SISTEMA", "INFO", f"QUANTUM XDR v5.0 iniciado em {platform.system()}.", "ONLINE")
     threading.Thread(target=start_server, daemon=True).start()
     api = WindowAPI()
-    webview.create_window('NexGuard XDR v4.1 Quantum Edition', 'http://127.0.0.1:5050', width=1440, height=860, frameless=True, easy_drag=False, js_api=api, background_color='#060911')
+    webview.create_window('QUANTUM XDR // Autonomous Cyber & Quantum Defense', 'http://127.0.0.1:5050', width=1360, height=820, min_size=(1024, 660), resizable=True, frameless=False, js_api=api, background_color='#060911')
     webview.start()

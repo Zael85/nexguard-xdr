@@ -1,6 +1,7 @@
 :root {
     --bg: #060911;
-    --card: rgba(12, 19, 34, 0.84);
+    --glass-alpha: 0.78;
+    --card: rgba(10, 17, 30, var(--glass-alpha));
     --accent: #00f3ff;
     --green: #00ff88;
     --red: #ff3b5c;
@@ -237,3 +238,504 @@ body.free-mode .pro-only { opacity: 0.45; }
 .about-quantum h3 { font-size: 16px; margin-bottom: 6px; }
 .about-quantum p { font-size: 12px; color: var(--muted); line-height: 1.55; margin-bottom: 12px; }
 .about-specs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 11px; color: var(--text); border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
+/* === ATUALIZAÇÃO VISUAL v4.4: LAYOUT EXPANDIDO, MOLDURA HOST & SENTINELA IA FLUTUANTE === */
+.app-layout {
+    grid-template-columns: 255px 1fr !important;
+}
+
+/* Cabeçalho Superior Maior & Alinhado */
+.topbar {
+    padding: 12px 18px !important;
+    min-height: 58px;
+}
+.top-brand-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.top-title-main {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: var(--accent);
+    text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.top-title-sub {
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    font-weight: 600;
+}
+.top-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px !important;
+}
+.meta-pill {
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text);
+}
+.btn-ai-toggle {
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.btn-ai-toggle:hover {
+    background: var(--accent);
+    color: #040811;
+}
+
+/* Moldura Translúcida abaixo do Escudo */
+.host-frame {
+    margin: 8px 0 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(4, 10, 20, 0.62);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+}
+.hf-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+    padding-bottom: 2px;
+}
+.hf-row:last-child { border-bottom: none; padding-bottom: 0; }
+.hf-row span { color: var(--muted); font-weight: 600; }
+.hf-row strong { font-family: Consolas, monospace; font-size: 10.5px; }
+
+/* Robozinho Flutuante no Canto Inferior Direito */
+.ai-launcher {
+    position: fixed;
+    right: 22px;
+    bottom: 20px;
+    z-index: 850;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.ai-launcher:hover { transform: translateY(-3px) scale(1.03); }
+.ai-launcher.hidden { opacity: 0; pointer-events: none; transform: scale(0.8); }
+
+.ai-bubble {
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: rgba(8, 15, 28, 0.78);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--accent);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6);
+    text-align: right;
+}
+.ai-bubble span { display: block; font-size: 11.5px; font-weight: 700; color: var(--text); }
+.ai-bubble small { display: block; font-size: 9.5px; color: var(--accent); }
+
+.ai-bot-avatar {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(0, 243, 255, 0.28), rgba(6, 12, 24, 0.92));
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 45%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: botFloat 3s ease-in-out infinite;
+}
+.bot-face { font-size: 25px; }
+.bot-wave {
+    position: absolute;
+    top: -4px;
+    left: -6px;
+    font-size: 15px;
+    transform-origin: 70% 70%;
+    animation: botWave 1.8s ease-in-out infinite;
+}
+@keyframes botFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes botWave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(22deg); } 50% { transform: rotate(-10deg); } 75% { transform: rotate(18deg); } }
+
+/* Gaveta Flutuante Translúcida (Glassmorphism) */
+.copilot-drawer {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 340px;
+    height: 480px;
+    max-height: calc(100vh - 90px);
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 15px;
+    border-radius: 14px;
+    background: rgba(8, 15, 28, 0.68);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--accent);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78), 0 0 24px color-mix(in srgb, var(--accent) 22%, transparent);
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.copilot-drawer.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+.copilot-drawer .cop-head { justify-content: space-between; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ai-chips button {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--accent);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+}
+.ai-chips button:hover { background: var(--accent); color: #040811; }
+/* Fixa o radar circular ao lado do ECG em qualquer largura de janela */
+.hero-visuals {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    overflow: hidden;
+}
+#ecg-canvas {
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    height: 100%;
+}
+.mini-radar {
+    flex: 0 0 130px !important;
+    width: 130px !important;
+    height: 130px !important;
+}
+
+/* Adapta o bot flutuante quando a janela for reduzida pelas bordas */
+@media (max-width: 1180px) {
+    .ai-bubble { display: none; }
+    .ai-launcher { right: 14px; bottom: 14px; }
+    .ai-bot-avatar { width: 44px; height: 44px; }
+    .bot-face { font-size: 21px; }
+    .copilot-drawer { width: 310px; right: 14px; bottom: 14px; }
+}
+
+
+/* === CONCEITO 2: STEALTH COCKPIT (VIDRO TRANSPARENTE + CANTOS CHANFRADOS + SIDEBAR RETRÁTIL) === */
+:root {
+    --bg: #04070d;
+    --card: rgba(7, 14, 24, 0.30) !important;
+    --accent: #00ff9d;
+    --green: #00f3ff;
+    --border: rgba(0, 255, 157, 0.34);
+    --text: #f0f9ff;
+}
+.glass-card {
+    background: rgba(7, 14, 24, 0.30) !important;
+    backdrop-filter: blur(18px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+    border: 1px solid rgba(0, 255, 157, 0.34) !important;
+    box-shadow: inset 0 0 18px rgba(0, 255, 157, 0.05), 0 8px 32px rgba(0, 0, 0, 0.55) !important;
+}
+.stealth-cut {
+    clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px));
+}
+.top-title-main, .v-card strong, .m-top h3, #profile-name {
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.sidebar { position: relative; transition: all 0.25s ease; }
+.app-layout.sidebar-collapsed { grid-template-columns: 74px 1fr !important; }
+.app-layout.sidebar-collapsed .sidebar { padding: 14px 8px; align-items: center; }
+.app-layout.sidebar-collapsed .hide-collapsed,
+.app-layout.sidebar-collapsed .nav-txt { display: none !important; }
+.app-layout.sidebar-collapsed .nav-btn { justify-content: center; padding: 10px 0; }
+.app-layout.sidebar-collapsed .avatar-ring.avatar-xl { width: 48px; height: 48px; margin-bottom: 12px; }
+.app-layout.sidebar-collapsed .emoji-btn { width: 18px; height: 18px; font-size: 10px; }
+.sidebar-collapse-btn {
+    position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 6px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--accent);
+    font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10;
+}
+.sidebar-collapse-btn:hover { background: var(--accent); color: #040811; }
+.app-layout.sidebar-collapsed .sidebar-collapse-btn { right: 50%; transform: translateX(50%); top: 6px; }
+.app-layout.sidebar-collapsed .profile-box { margin-top: 22px; }
+.avatar-ring.avatar-xl {
+    width: 96px; height: 96px; margin: 4px auto 12px; border-radius: 50%; padding: 3px;
+    background: linear-gradient(135deg, var(--accent), transparent 60%, var(--green));
+    box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 35%, transparent); transition: 0.25s;
+}
+.avatar-ring.avatar-xl:hover { transform: scale(1.05); }
+.avatar-ring.avatar-xl img { border: 2px solid #060911; background: #07101f; }
+.nav-btn { display: flex; align-items: center; gap: 9px; }
+.nav-ico { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+.top-title-row { display: flex; align-items: center; gap: 8px; }
+.brand-svg { width: 22px; height: 22px; color: var(--accent); filter: drop-shadow(0 0 8px var(--accent)); }
+.meta-pill, .btn-ai-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.meta-svg { width: 14px; height: 14px; color: var(--accent); flex-shrink: 0; }
+.btn-ai-toggle:hover .meta-svg { color: #040811; }
+
+.threat-globe {
+    flex: 0 0 156px !important; width: 156px !important; height: 156px !important;
+    border: 1.5px solid var(--accent) !important;
+    box-shadow: inset 0 0 22px rgba(0, 255, 157, 0.18), 0 0 18px rgba(0, 255, 157, 0.15);
+}
+.globe-grid {
+    position: absolute; inset: 6px; border-radius: 50%;
+    background:
+        repeating-radial-gradient(circle, transparent 0, transparent 18px, rgba(0, 255, 157, 0.14) 19px),
+        linear-gradient(90deg, transparent 49%, rgba(0, 255, 157, 0.2) 50%, transparent 51%),
+        linear-gradient(0deg, transparent 49%, rgba(0, 255, 157, 0.2) 50%, transparent 51%);
+}
+.globe-ping {
+    position: absolute; top: 28%; right: 26%; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--red); box-shadow: 0 0 12px var(--red); opacity: 0; transition: opacity 0.3s;
+}
+.threat-globe.alert-active { border-color: var(--red) !important; box-shadow: inset 0 0 28px rgba(255, 59, 92, 0.35), 0 0 24px rgba(255, 59, 92, 0.45); }
+.threat-globe.alert-active .globe-ping { opacity: 1; animation: pingPulse 1s infinite; }
+.origin-tag { display: block; margin-top: 3px; font-size: 8.5px; font-weight: 800; color: var(--accent); }
+.threat-globe.alert-active .origin-tag { color: var(--red); }
+@keyframes pingPulse { 0% { transform: scale(0.9); } 50% { transform: scale(1.6); } 100% { transform: scale(0.9); } }
+
+
+body {
+    background-color: #04070d !important;
+    background-image: radial-gradient(circle at 20% 20%, rgba(0,255,157,0.08) 0%, transparent 45%), linear-gradient(rgba(0,255,157,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,157,0.03) 1px, transparent 1px) !important;
+    background-size: 100% 100%, 34px 34px, 34px 34px !important;
+}
+.glass-card, .stealth-cut { border-radius: 2px !important; clip-path: polygon(0 11px, 11px 0, calc(100% - 11px) 0, 100% 11px, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px)) !important; background: rgba(6,13,22,0.42) !important; backdrop-filter: blur(18px) !important; }
+.globe-grid { animation: globeSpin 18s linear infinite; }
+@keyframes globeSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+
+/* === UPGRADE QUANTUM XDR v5.0: AUTO-HOVER SIDEBAR, GLASSMORPHISM & SEED GRID === */
+body.glass-translucent {
+    background: radial-gradient(circle at 15% 20%, #091526 0%, #04070e 65%, #020409 100%);
+}
+.glass-card {
+    background: rgba(10, 17, 30, var(--glass-alpha, 0.78)) !important;
+    backdrop-filter: blur(18px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+    transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+/* Sidebar elegante com abertura automática no Hover */
+.app-layout {
+    grid-template-columns: 74px 1fr !important;
+    transition: grid-template-columns 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.app-layout.sidebar-pinned {
+    grid-template-columns: 245px 1fr !important;
+}
+#main-sidebar {
+    width: 74px;
+    overflow: hidden;
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    z-index: 50;
+}
+#main-sidebar:hover,
+.app-layout.sidebar-pinned #main-sidebar {
+    width: 245px;
+    box-shadow: 12px 0 35px rgba(0, 0, 0, 0.65);
+}
+#main-sidebar .hide-collapsed,
+#main-sidebar .nav-txt {
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+}
+#main-sidebar:hover .hide-collapsed,
+#main-sidebar:hover .nav-txt,
+.app-layout.sidebar-pinned #main-sidebar .hide-collapsed,
+.app-layout.sidebar-pinned #main-sidebar .nav-txt {
+    opacity: 1;
+    pointer-events: auto;
+}
+#main-sidebar .avatar-ring {
+    width: 44px;
+    height: 44px;
+    transition: all 0.25s ease;
+}
+#main-sidebar:hover .avatar-ring,
+.app-layout.sidebar-pinned #main-sidebar .avatar-ring {
+    width: 74px;
+    height: 74px;
+}
+
+/* Seletor rápido de transparência e temas no topo */
+.glass-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+}
+.glass-controls input[type="range"] {
+    width: 72px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+.mini-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.7);
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+.mini-swatch:hover { transform: scale(1.25); }
+
+/* Abas limpas da Carteira & Grid de 12 Palavras */
+.vault-subtabs {
+    display: flex;
+    gap: 8px;
+    margin: 10px 0 12px;
+}
+.v-subtab {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.v-subtab.active {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent);
+    border-color: var(--accent);
+}
+.seed-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+}
+.seed-word-card {
+    background: rgba(6, 11, 20, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    color: var(--text);
+}
+.seed-word-card span {
+    color: var(--muted);
+    font-size: 10px;
+}
+.topbar { padding-left: 22px !important; }
+.top-brand-block { margin-left: 6px; overflow: visible !important; }
+.top-title-main { white-space: nowrap !important; overflow: visible !important; }
+
+/* === ACABAMENTO FINAL QUANTUM XDR: BORDAS ARREDONDADAS & PORTFÓLIO MULTICHAIN === */
+.glass-card, .v-card, .set-card, .g-item, .about-quantum { border-radius: 16px !important; }
+.btn-primary, .btn-outline, input, select, .console-box { border-radius: 10px !important; }
+#main-sidebar:hover ~ .center-area { margin-left: 170px; transition: margin-left 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.center-area { transition: margin-left 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.portfolio-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.asset-card { background: rgba(6, 12, 22, 0.85); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
+.asset-card strong { font-size: 13px; color: var(--text); }
+.asset-card small { display: block; font-size: 10px; color: var(--muted); }
+.asset-val { text-align: right; font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--green); }
+/* === QUANTUM XDR v7.0 ENTERPRISE: REAL GLASSMORPHISM, BRIGHTNESS & EXECUTIVE POLISH === */
+body {
+    background: radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--accent) 18%, #040812) 0%, #03060d 48%, #010308 100%) !important;
+    background-attachment: fixed !important;
+    filter: brightness(var(--ui-brightness, 1));
+    transition: filter 0.2s ease;
+}
+body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 42px 42px;
+}
+.glass-card {
+    background: rgba(9, 15, 28, var(--glass-alpha, 0.68)) !important;
+    backdrop-filter: blur(24px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, rgba(255,255,255,0.12)) !important;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+/* Scrollbars finas estilo macOS / Linear */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 45%, #1e293b); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+/* Inputs e botoes com micro-interacao executiva */
+.btn-primary { box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 30%, transparent); transition: transform 0.15s ease, box-shadow 0.2s ease; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 22px color-mix(in srgb, var(--accent) 45%, transparent); }
+/* === QUANTUM XDR v8.0 ULTIMATE: TEMAS EXECUTIVOS & STARKEY WALLET UI === */
+body[data-theme='oled'] {
+    --bg: #000000; --accent: #ffffff; --green: #00ff9d; --border: rgba(255, 255, 255, 0.16);
+    background: #000000 !important;
+}
+body[data-theme='oled'] .glass-card { background: rgba(5, 5, 7, var(--glass-alpha, 0.92)) !important; }
+body[data-theme='ironman'] {
+    --accent: #ffb703; --green: #00e5ff; --red: #ff2a2a; --border: rgba(255, 183, 3, 0.35);
+    background: radial-gradient(circle at 18% 20%, #3a0707 0%, #140303 52%, #050101 100%) !important;
+}
+body[data-theme='ironman'] .glass-card { background: rgba(24, 5, 5, var(--glass-alpha, 0.78)) !important; border-color: rgba(255, 183, 3, 0.35) !important; }
+body[data-theme='gold'] { --accent: #ffd166; --border: rgba(255, 209, 102, 0.32); }
+body[data-theme='frost'] { --accent: #7dd3fc; --green: #34d399; --border: rgba(125, 211, 252, 0.32); }
+.theme-grid-8 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0 12px; }
+.btn-wallet-top {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px;
+    background: color-mix(in srgb, var(--accent) 15%, rgba(10,17,30,0.9));
+    border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 700;
+    cursor: pointer; transition: 0.2s;
+}
+.btn-wallet-top:hover { background: var(--accent); color: #050911; transform: translateY(-1px); }
+/* Starkey Wallet Style Hero & Asset Rows */
+.starkey-hero {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, #08101e) 0%, rgba(7, 13, 24, 0.95) 100%);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    border-radius: 18px; padding: 16px 18px; margin-top: 10px;
+}
+.starkey-actions { display: flex; gap: 12px; margin: 14px 0 6px; }
+.sk-act-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px 6px; color: var(--text); font-size: 11.5px; font-weight: 600; cursor: pointer; transition: 0.2s;
+}
+.sk-act-btn:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); transform: translateY(-2px); }
+.sk-act-ico { width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 20%, #0b1322); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.starkey-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.sk-row {
+    display: flex; justify-content: space-between; align-items: center; padding: 11px 14px;
+    background: rgba(6, 11, 20, 0.82); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 14px; transition: 0.18s;
+}
+.sk-row:hover { border-color: var(--accent); background: rgba(12, 20, 36, 0.92); }
+.sk-coin-badge { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: #040812; }

@@ -6,3 +6,11 @@ NexGuard_Relatorio_Forense_*.html
 build/
 dist/
 *.spec
+
+backup_*/
+backup_docs/
+data/
+venv/
+__pycache__/
+build/
+dist/

@@ -2,66 +2,85 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>NexGuard XDR // Guardião Digital 24/7</title>
+    <title>QUANTUM XDR // Autonomous Cyber & Quantum Defense</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="{{ 'pro-mode' if profile.mode == 'PRO' else 'free-mode' }}" data-theme="{{ profile.theme or 'cyan' }}">
+    {% if profile.pin_hash %}
+    <div id="pin-lock-screen" style="position:fixed;inset:0;z-index:9999;background:rgba(2,5,12,0.92);backdrop-filter:blur(26px);display:flex;align-items:center;justify-content:center;">
+        <div class="glass-card" style="width:360px;padding:28px;text-align:center;">
+            <div style="font-size:38px;margin-bottom:8px;">🛡️</div>
+            <h3 style="color:var(--accent);margin-bottom:4px;">QUANTUM XDR BLOQUEADO</h3>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Operador: <strong>{{ profile.name }}</strong> • Autenticação Obrigatória</p>
+            <input type="password" id="unlock-pin-input" placeholder="Digite sua Senha / PIN de acesso..." style="text-align:center;margin-bottom:10px;" onkeypress="if(event.key==='Enter') unlockAppSession()">
+            <button class="btn-primary" style="width:100%;" onclick="unlockAppSession()">🔓 Desbloquear Cockpit</button>
+            <div id="pin-lock-err" style="font-size:11px;color:var(--red);margin-top:8px;"></div>
+        </div>
+    </div>
+    {% endif %}
     <div id="mouse-glow"></div>
     <div id="cyber-tooltip"></div>
 
     <div class="app-layout">
-        <!-- COLUNA 1: PERFIL, TEMAS & NAVEGAÇÃO -->
-        <aside class="sidebar glass-card">
-                        <div class="profile-box">
-                <div class="brand-header">
-                    <span class="brand-shield">⚛️🛡️</span>
-                    <div>
-                        <strong>NEXGUARD XDR</strong>
-                        <small>QUANTUM EDITION v4.4</small>
-                    </div>
-                </div>
-                <div class="avatar-ring" onclick="switchTab('tab-settings', document.querySelector('[data-tab=settings]'))" data-tip="Abrir Configurações & Identidade">
-                    <img id="avatar-img" src="{{ profile.avatar if profile.avatar else 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzA4MTIyMiIvPjxwYXRoIGQ9Ik01MCAxNCBMODIgMjcgVjUyIEM4MiA3MyA1MCA4OCA1MCA4OCBDNTAgODggMTggNzMgMTggNTIgVjI3IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwZjNmZiIgc3Ryb2tlLXdpZHRoPSI0Ii8+PGNpcmNsZSBjeD0iNTAiIGN5PSI0MiIgcj0iMTAiIGZpbGw9IiMwMGZmODgiLz48cGF0aCBkPSJNMzQgNjggQzM0IDU2IDY2IDU2IDY2IDY4IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMGZmODgiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+' }}" alt="Avatar">
+        <!-- COLUNA 1: IDENTIDADE, TELEMETRIA DO HOST & NAVEGAÇÃO -->
+                <!-- COLUNA 1: SIDEBAR RETRÁTIL STEALTH COCKPIT -->
+        <aside id="main-sidebar" class="sidebar glass-card stealth-cut">
+            <button class="sidebar-collapse-btn" id="pin-sidebar-btn" onclick="togglePinSidebar()" data-tip="Fixar/Desafixar barra lateral (Auto-abertura ao aproximar o mouse)">📌</button>
+
+            <div class="profile-box">
+                <div class="avatar-ring avatar-xl" onclick="cycleCyberAvatar()" data-tip="Clique para alternar brasão (Fênix, Águia, Lobo, Escudo)">
+                    <img id="avatar-img" src="{{ profile.avatar if profile.avatar else '' }}" alt="Brasão Guardião">
                     <span id="status-emoji" class="emoji-btn">{{ profile.emoji }}</span>
                 </div>
-                <div class="status-badge"><span id="badge-emoji">{{ profile.emoji }}</span> {{ profile.status_text }}</div>
-                <h2 id="profile-name">{{ profile.name }}</h2>
-                <p id="profile-role" class="sub-info">{{ profile.role }} • {{ os_name }}</p>
+
+                <div class="host-frame hide-collapsed" data-tip="Telemetria em tempo real da máquina">
+                    <div class="hf-row"><span>MÁQUINA</span><strong id="host-name">{{ hostname or 'LOCALHOST' }}</strong></div>
+                    <div class="hf-row"><span>S.O.</span><strong id="host-os">{{ os_full or os_name }}</strong></div>
+                    <div class="hf-row"><span>HORÁRIO</span><strong id="host-clock" class="accent-txt">--:--:--</strong></div>
+                    <div class="hf-row"><span>UPTIME</span><strong id="host-uptime" class="green-txt">{{ uptime or '00:00:00' }}</strong></div>
+                </div>
+
+                <div class="status-badge hide-collapsed"><span id="badge-emoji">{{ profile.emoji }}</span> {{ profile.status_text }}</div>
+                <h2 id="profile-name" class="hide-collapsed">{{ profile.name }}</h2>
+                <p id="profile-role" class="sub-info hide-collapsed">{{ profile.role }}</p>
             </div>
 
             <nav class="menu-list">
-                <button class="nav-btn active" onclick="switchTab('tab-home', this)">❖ Visão Geral (Painel)</button>
-                <button class="nav-btn" onclick="switchTab('tab-fim', this)">📁 Integridade (FIM)</button>
-                <button class="nav-btn" onclick="switchTab('tab-net', this)">🛡️ Rede & Intrusão</button>
-                <button class="nav-btn" onclick="switchTab('tab-gamer', this)">🎮 Gamer & Contas</button>
-                <button class="nav-btn" onclick="switchTab('tab-web3', this)">🪙 Carteiras Web3</button>
-                <button class="nav-btn" onclick="switchTab('tab-soar', this)">⚡ Automação SOAR</button>
-                <button class="nav-btn pro-only" onclick="switchTab('tab-logs', this)">📄 Logs Forenses</button>
-                <button class="nav-btn" data-tab="settings" onclick="switchTab('tab-settings', this)">⚙️ Configurações & Sobre</button>
+                <button class="nav-btn active" onclick="switchTab('tab-home', this)" data-tip="Visão Geral"><span class="nav-ico">❖</span><span class="nav-txt">Visão Geral (Painel)</span></button>
+                <button class="nav-btn" onclick="switchTab('tab-fim', this)" data-tip="Integridade FIM"><span class="nav-ico">📁</span><span class="nav-txt">Integridade (FIM)</span></button>
+                <button class="nav-btn" onclick="switchTab('tab-net', this)" data-tip="Rede & Intrusão"><span class="nav-ico">🛡️</span><span class="nav-txt">Rede & Intrusão</span></button>
+                <button class="nav-btn" onclick="switchTab('tab-gamer', this)" data-tip="Família, Crianças & Social"><span class="nav-ico">👨‍👩‍👧‍👦</span><span class="nav-txt">Família & Social</span></button>
+                <button class="nav-btn" onclick="switchTab('tab-web3', this)" data-tip="Carteiras Web3"><span class="nav-ico">🪙</span><span class="nav-txt">Carteiras Web3</span></button>
+                <button class="nav-btn" onclick="switchTab('tab-soar', this)" data-tip="Automação SOAR"><span class="nav-ico">⚡</span><span class="nav-txt">Automação SOAR</span></button>
+                <button class="nav-btn pro-only" onclick="switchTab('tab-logs', this)" data-tip="Logs Forenses"><span class="nav-ico">📄</span><span class="nav-txt">Logs Forenses</span></button>
+                <button class="nav-btn" data-tab="settings" onclick="switchTab('tab-settings', this)" data-tip="Configurações & Alertas"><span class="nav-ico">⚙️</span><span class="nav-txt">Configurações & Alertas</span></button>
             </nav>
 
             <div class="license-box">
                 <span class="dot-live"></span>
-                <div>
+                <div class="hide-collapsed">
                     <small>Licença Ativa:</small>
-                    <strong id="license-label">{{ 'NexGuard Pro 360°' if profile.mode == 'PRO' else 'Residencial Gratuita' }}</strong>
+                    <strong id="license-label">{{ 'Quantum XDR Enterprise' if profile.mode == 'PRO' else 'Residencial Gratuita' }}</strong>
                 </div>
             </div>
         </aside>
 
-        <!-- COLUNA 2: NÚCLEO CENTRAL BIOMÉTRICO & ABAS -->
+        <!-- COLUNA 2: NÚCLEO CENTRAL STEALTH COCKPIT -->
         <main class="center-area">
-            <header class="topbar glass-card pywebview-drag-region">
-                <span data-tip="Núcleo Central NexGuard XDR v4.1 Quantum Edition">⚛️ NEXGUARD XDR // PROTEÇÃO QUÂNTICA 360°</span>
-                <div class="top-meta">
-                    <span data-tip="Pontos Proof-of-Defense acumulados para o Airdrop $NXG">🪙 $NXG PTS: <strong id="nxg-points" class="green-txt">150</strong></span>
-                    <span data-tip="Temperatura em tempo real dos sensores do processador">TEMP CPU: <strong id="top-temp">--°C</strong></span>
-                    <span data-tip="Sistema operacional detectado automaticamente">SO: <strong>{{ os_name.upper() }}</strong></span>
-                    <div class="win-controls">
-                        <button class="win-btn" onclick="winAction('minimize')" data-tip="Minimizar janela para a barra de tarefas">—</button>
-                        <button class="win-btn" onclick="winAction('toggle_max')" data-tip="Alternar modo tela cheia">□</button>
-                        <button class="win-btn win-close" onclick="winAction('close')" data-tip="Fechar painel do NexGuard XDR">✕</button>
+            <header class="topbar glass-card stealth-cut pywebview-drag-region">
+                <div class="top-brand-block">
+                    <div class="top-title-row">
+                        <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 6v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V6l-9-4z"/><path d="M9 12l2 2 4-4"/></svg>
+                        <span class="top-title-main">QUANTUM XDR</span>
                     </div>
+                    <span class="top-title-sub">AUTONOMOUS FAMILY, WEB3 & ENDPOINT DEFENSE v7.0 ENTERPRISE</span>
+                </div>
+                <div class="top-meta">
+                    <span class="meta-pill"><svg class="meta-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 8.5 22 9.3 17 14 18.2 21 12 17.7 5.8 21 7 14 2 9.3 9 8.5 12 2"/></svg> $QXDR: <strong id="nxg-points" class="green-txt">150</strong></span>
+                    <span class="meta-pill"><svg class="meta-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> TEMP: <strong id="top-temp">--°C</strong></span>
+                    <span class="meta-pill"><svg class="meta-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> SO: <strong>{{ os_name.upper() }}</strong></span>
+                    <button id="top-wallet-btn" class="btn-wallet-top" onclick="openWalletShortcut()" data-tip="Abrir Quantum Wallet ($QXDR)">💳 <span id="top-wallet-label">Wallet</span></button>
+                    
                 </div>
             </header>
 
@@ -86,14 +105,20 @@
                     </div>
                     <div class="hero-visuals">
                         <canvas id="ecg-canvas" ondblclick="toggleEcgFocus()" data-tip="Monitor ECG ao vivo (Duplo clique para Modo Foco ampliado)"></canvas>
-                        <div class="mini-radar">
+                        <div id="threat-globe" class="mini-radar threat-globe" data-tip="Globo de Monitoramento: rastreia origem de conexões e ataques">
+                            <div class="globe-grid"></div>
                             <div class="radar-sweep"></div>
-                            <div class="radar-center"><strong id="threat-num">0</strong><small>AMEAÇAS</small></div>
+                            <div id="globe-ping" class="globe-ping"></div>
+                            <div class="radar-center">
+                                <strong id="threat-num">0</strong>
+                                <small>AMEAÇAS</small>
+                                <span id="threat-origin" class="origin-tag">🌐 PERÍMETRO LIMPO</span>
+                            </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- 3 Motores Sincronizados (Seus 3 Projetos do GitHub) -->
+                <!-- 3 Motores Sincronizados -->
                 <section class="motors-row">
                     <div class="motor-card glass-card" onclick="switchTab('tab-fim', document.querySelectorAll('.nav-btn')[1])" data-tip="Repositório 1: File Integrity Monitor (SHA-512)">
                         <div class="m-top"><h3>1. File Integrity Monitor</h3><span id="fim-pct" class="m-pct green-txt">100%</span></div>
@@ -118,62 +143,168 @@
                 </section>
             </div>
 
-            <!-- ABA 2: FIM -->
+                        <!-- ABA 2: FIM -->
             <div id="tab-fim" class="tab-pane">
                 <div class="box-panel glass-card">
-                    <div class="box-head"><h3>📁 Integridade de Arquivos & Tokens (SHA-256)</h3><button class="btn-outline" onclick="resetFim()">🔄 Recalibrar Baseline</button></div>
+                    <div class="box-head">
+                        <h3>📁 Integridade de Arquivos & Tokens (SHA-256)</h3>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn-danger" onclick="triggerEicarTest()">🧪 Simular Vírus (EICAR)</button>
+                            <button class="btn-outline" onclick="resetFim()">🔄 Recalibrar Baseline</button>
+                        </div>
+                    </div>
                     <table class="tbl"><thead><tr><th>Arquivo Monitorado</th><th>Assinatura SHA-256</th><th>Status</th></tr></thead><tbody id="fim-tbody"></tbody></table>
                 </div>
             </div>
+
 
             <!-- ABA 3: REDE -->
             <div id="tab-net" class="tab-pane">
                 <div class="box-panel glass-card">
                     <div class="box-head"><h3>🛡️ Conexões Ativas & Portas Críticas</h3><button class="btn-outline" onclick="loadModules()">🔍 Atualizar</button></div>
+                    <div class="settings-grid" style="margin-bottom:12px;">
+                        <div class="set-card">
+                            <div class="box-head"><h4>📡 Ativos na Rede Local (LAN / Wi-Fi)</h4><button class="btn-outline" onclick="scanLanDevices()">🔄 Varrer Rede</button></div>
+                            <div id="lan-list" class="console-box" style="margin:0;max-height:110px;overflow-y:auto;">Clique em Varrer Rede para listar dispositivos conectados ao roteador.</div>
+                        </div>
+                        <div class="set-card">
+                            <h4>🕵️ Verificador OSINT (Número Suspeito ou Link)</h4>
+                            <div class="form-row" style="margin:4px 0;"><input type="text" id="osint-input" placeholder="+55 11 99999-9999 ou link suspeito..."><button class="btn-primary" onclick="runOsintCheck()">Verificar</button></div>
+                            <div id="osint-result" class="console-box" style="margin:0;">Cole um telefone ou URL para checar risco.</div>
+                        </div>
+                    </div>
                     <table class="tbl"><thead><tr><th>Local</th><th>Remoto</th><th>Estado</th><th>PID</th><th>Risco</th></tr></thead><tbody id="net-tbody"></tbody></table>
                 </div>
             </div>
 
             <!-- ABA 4: ESCUDO GAMER & CONTAS -->
             <div id="tab-gamer" class="tab-pane">
-                <div class="box-panel glass-card">
-                    <h3>🎮 Escudo Gamer, Social & Auditor de Senhas</h3>
-                    <p class="sub-info">Proteção contra malwares Infostealers (Steam, Discord, E-mails) + Gerador Criptográfico Local.</p>
-                    <div class="form-row">
-                        <input type="password" id="pwd-input" placeholder="Digite uma senha para testar a força...">
-                        <button class="btn-primary" onclick="auditPassword()">🔐 Auditar & Gerar Forte</button>
-                    </div>
-                    <div id="pwd-result" class="console-box">Força: Aguardando teste... | Sugestão Militar: Clique em Auditar</div>
-                    <div class="gamer-grid">
-                        <div class="g-item"><strong>Steam & Riot Games</strong><span class="green-txt">✔ Sessões & Tokens Protegidos</span></div>
-                        <div class="g-item"><strong>Discord & Redes Sociais</strong><span class="green-txt">✔ Anti-Token Grabber Ativo</span></div>
-                        <div class="g-item"><strong>E-mails & Autenticação 2FA</strong><span class="accent-txt">⚡ Monitoramento de Credenciais</span></div>
-                    </div>
-                </div>
+    <div class="box-panel glass-card">
+        <div class="box-head">
+            <h3>👨‍👩‍👧‍👦 Escudo Familiar, Proteção Infantil & Contas Gamer/Sociais</h3>
+            <button class="btn-outline" onclick="scanFamilyShield()">🔄 Atualizar Medidores</button>
+        </div>
+        <!-- 4 MEDIDORES EM TEMPO REAL -->
+        <div class="vitals-row" style="grid-template-columns: repeat(4, 1fr); margin-bottom:14px;">
+            <div class="v-card glass-card"><small>⚙️ PROCESSOS AUDITADOS</small><strong id="m-fam-procs" class="accent-txt">0</strong><div class="bar"><div id="b-fam-procs" class="fill" style="width:85%"></div></div></div>
+            <div class="v-card glass-card"><small>🛡️ DOMÍNIOS BLOQUEADOS</small><strong id="m-fam-dns" class="green-txt">142</strong><div class="bar"><div class="fill green-bg" style="width:92%"></div></div></div>
+            <div class="v-card glass-card"><small>🎮 CONTAS BLINDADAS</small><strong id="m-fam-accs" class="accent-txt">2</strong><div class="bar"><div id="b-fam-accs" class="fill" style="width:60%"></div></div></div>
+            <div class="v-card glass-card"><small>📋 GUARDA CTRL+C</small><strong id="m-fam-clip" class="green-txt">ATIVO</strong><div class="bar"><div class="fill green-bg" style="width:100%"></div></div></div>
+        </div>
+        <!-- CADASTRO DE CONTAS GAMER & REDES SOCIAIS -->
+        <div class="set-card" style="margin-bottom:12px;">
+            <div class="box-head" style="margin-bottom:6px;"><h4>🎮 Cadastrar Conta Gamer ou Rede Social para Monitoramento</h4><span class="tag">ANTI-STEALER & ANTI-PREDADOR</span></div>
+            <div class="form-row" style="margin-bottom:8px;">
+                <select id="fam-acc-platform" style="max-width:175px;">
+                    <option value="Steam / Valve">🎮 Steam / Valve</option>
+                    <option value="EA / Origin">🕹️ EA / Origin</option>
+                    <option value="Discord">💬 Discord</option>
+                    <option value="Riot / Epic Games">⚔️ Riot / Epic Games</option>
+                    <option value="Instagram / TikTok">📱 Instagram / TikTok</option>
+                    <option value="E-mail / Conta Infantil">👶 E-mail / Conta Infantil</option>
+                </select>
+                <input type="text" id="fam-acc-handle" placeholder="Digite o @usuário, ID Steam/Origin ou E-mail...">
+                <button class="btn-primary" style="white-space:nowrap;" onclick="addFamilyAccount()">🛡️ Blindar Conta</button>
+                <button class="btn-outline" style="white-space:nowrap;" onclick="testClipboardNow()">📋 Testar Ctrl+C</button>
             </div>
+            <table class="tbl"><thead><tr><th>Plataforma</th><th>Conta / Identificador</th><th>Status de Defesa</th><th>Registro</th><th>Ação</th></tr></thead><tbody id="fam-accounts-tbody"></tbody></table>
+        </div>
+        <div id="family-scan-box" class="console-box" style="margin-bottom:10px;">Status Familiar: Perímetro doméstico e sessões Steam/Origin/Social 100% protegidos.</div>
+        <div class="form-row">
+            <input type="password" id="pwd-input" placeholder="Testar força de senha de rede social ou gerar senha militar...">
+            <button class="btn-primary" onclick="auditPassword()">🔐 Auditar & Gerar Senha Forte</button>
+        </div>
+        <div id="pwd-result" class="console-box" style="margin-top:8px; margin-bottom:0;">Força: Aguardando teste... | Sugestão Militar: Clique em Auditar</div>
+    </div>
+</div>
 
             <!-- ABA 5: CARTEIRAS WEB3 -->
             <div id="tab-web3" class="tab-pane">
                 <div class="box-panel glass-card">
                     <h3>🪙 Sentinela Web3 Multichain & Carteira Nativa Quântica</h3>
-                    <!-- CARTEIRA NATIVA PÓS-QUÂNTICA (QUANTUM VAULT) -->
+                                <div class="about-quantum" style="margin-bottom:14px;">
+    <div class="box-head" style="margin-bottom:6px;">
+        <div>
+            <span class="about-badge">⚛️ CRIPTOGRAFIA PBKDF2-SHA512 (600K) + HMAC-SHA512</span>
+            <h3>🔐 Carteira Nativa Quantum XDR Vault ($QXDR / Multichain)</h3>
+        </div>
+        <span id="vault-badge" class="tag">AUTOCUSTÓDIA BLINDADA</span>
+    </div>
+    <div class="vault-subtabs">
+        <button id="vtab-btn-create" class="v-subtab active" onclick="switchVaultSubtab('create')">➕ Nova Carteira / Senha</button>
+        <button id="vtab-btn-recover" class="v-subtab" onclick="switchVaultSubtab('recover')">🔑 Abrir com 12 Palavras</button>
+        <button id="vtab-btn-wconfig" class="v-subtab" onclick="switchVaultSubtab('wconfig')">⚙️ Config. Carteira</button>
+    </div>
+    <div id="vpanel-wconfig" style="display:none; margin:8px 0; padding:10px; background:rgba(6,12,22,0.7); border:1px solid var(--border); border-radius:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><strong style="font-size:12px; color:var(--text);">🔐 Backup da Frase Semente (12 Palavras)</strong><small style="display:block; color:var(--muted); font-size:11px;">Mantida oculta por segurança contra captura de tela.</small></div>
+            <button id="btn-toggle-seed" class="btn-outline" style="font-size:11px;" onclick="toggleSeedVisibility()">👁️ Revelar 12 Palavras</button>
+        </div>
+    </div>
+    <div id="vpanel-create" class="form-row" style="margin:8px 0;">
+        <input type="password" id="vault-pwd" placeholder="Senha Mestra (mín. 8 caracteres) para criar ou abrir...">
+        <button class="btn-primary" style="white-space:nowrap;" onclick="createNativeVault()">⚛️ Gerar Carteira</button>
+        <button class="btn-outline" style="white-space:nowrap;" onclick="unlockNativeVault()">🔓 Abrir Cofre</button>
+        <button class="btn-outline" style="white-space:nowrap;" onclick="lockNativeVault()">🔒 Bloquear</button>
+    </div>
+    <div id="vpanel-recover" style="display:none; margin:8px 0;">
+        <div class="form-row" style="margin-bottom:6px;">
+            <input type="text" id="vault-seed-input" placeholder="Cole ou digite suas 12 palavras separadas por espaço...">
+        </div>
+        <div class="form-row">
+            <input type="password" id="vault-recover-pwd" placeholder="Nova Senha Mestra (opcional, se quiser salvar neste PC)">
+            <button class="btn-primary" style="white-space:nowrap;" onclick="recoverNativeVault(false)">⚡ Abrir Agora (RAM)</button>
+            <button class="btn-outline" style="white-space:nowrap;" onclick="recoverNativeVault(true)">💾 Restaurar & Salvar</button>
+            <button class="btn-outline" style="white-space:nowrap;" onclick="lockNativeVault()">🔒 Bloquear</button>
+        </div>
+    </div>
+    <div id="vault-display" class="console-box" style="margin-top:10px;">Status do Cofre: Verificando integridade quântica...</div>
+<div id="wallet-portfolio-wrap" style="display:none; margin-top:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <small style="color:var(--accent); font-weight:bold;">💎 PORTFÓLIO MULTICHAIN ATIVO (AUTOCUSTÓDIA)</small>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <button class="btn-primary" style="padding:5px 12px; font-size:11px;" onclick="toggleWalletAction('send')">📤 Enviar</button>
+    <button class="btn-outline" style="padding:5px 12px; font-size:11px;" onclick="toggleWalletAction('receive')">📥 Receber</button>
+    <button class="btn-outline" style="padding:5px 12px; font-size:11px;" onclick="toggleWalletAction('history')">📜 Extrato</button>
+    <button class="btn-outline" style="padding:5px 10px; font-size:11px;" onclick="copyWalletAddress()">📋 Copiar Endereço</button>
+</div>
+    </div>
+    <div id="wallet-assets-grid" class="portfolio-grid"></div>
+<div id="wallet-action-send" style="display:none; margin-top:12px; padding:12px; background:rgba(6,12,22,0.9); border:1px solid var(--border); border-radius:12px;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><strong style="font-size:12px; color:var(--accent);">📤 ENVIAR ATIVOS (ANTI-CLIPPER ATIVO)</strong><button class="btn-outline" style="padding:2px 8px; font-size:10px;" onclick="toggleWalletAction('none')">✕</button></div>
+    <div class="form-row"><select id="tx-asset" style="max-width:135px;"><option value="$QXDR">$QXDR</option><option value="USDT">USDT</option><option value="ETH">ETH</option><option value="BTC">BTC</option><option value="SOL">SOL</option><option value="BRL">BRL (PIX)</option></select><input type="text" id="tx-to" placeholder="Endereço de destino ou Chave PIX"><input type="number" id="tx-amount" step="any" placeholder="Valor" style="max-width:110px;"><button class="btn-primary" onclick="submitWalletSend()">🚀 Enviar</button></div>
+    <div id="tx-send-feedback" style="font-size:11px; color:var(--green); margin-top:6px;">🛡️ Endereço protegido contra adulteração na área de transferência.</div>
+</div>
+<div id="wallet-action-receive" style="display:none; margin-top:12px; padding:12px; background:rgba(6,12,22,0.9); border:1px solid var(--border); border-radius:12px;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><strong style="font-size:12px; color:var(--green);">📥 RECEBER ATIVOS (QR CODE MULTICHAIN)</strong><button class="btn-outline" style="padding:2px 8px; font-size:10px;" onclick="toggleWalletAction('none')">✕</button></div>
+    <div style="display:flex; gap:14px; align-items:center;"><canvas id="receive-qr-canvas" width="96" height="96" style="background:#fff; padding:6px; border-radius:8px;"></canvas><div style="flex:1;"><div id="receive-addr-box" class="console-box" style="margin:0 0 8px 0; font-size:12px; word-break:break-all;">0xQXDR...</div><button class="btn-primary" style="font-size:11px;" onclick="copyWalletAddress()">📋 Copiar Meu Endereço</button></div></div>
+</div>
+<div id="wallet-action-history" style="display:none; margin-top:12px; padding:12px; background:rgba(6,12,22,0.9); border:1px solid var(--border); border-radius:12px;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><strong style="font-size:12px; color:var(--text);">📜 EXTRATO DE TRANSAÇÕES (PQC-512)</strong><button class="btn-outline" style="padding:2px 8px; font-size:10px;" onclick="toggleWalletAction('none')">✕</button></div>
+    <div id="tx-history-list" class="console-box" style="margin:0; max-height:130px; overflow-y:auto;">Nenhuma transferência registrada.</div>
+</div>
+</div>
+    <div id="vault-seed-grid-wrap" style="display:none; margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <small style="color:#00ff88; font-weight:bold;">🔑 FRASE SEMENTE DE RECUPERAÇÃO (12 PALAVRAS):</small>
+            <button class="btn-outline" style="padding:4px 10px; font-size:11px;" onclick="copySeedPhrase()">📋 Copiar 12 Palavras</button>
+        </div>
+        <div id="vault-seed-grid" class="seed-grid"></div>
+    </div>
+</div>
+
                     <div class="about-quantum" style="margin-bottom:14px;">
                         <div class="box-head" style="margin-bottom:6px;">
-                            <div>
-                                <span class="about-badge">⚛️ CRIPTOGRAFIA PBKDF2-SHA512 (600K) + HMAC-SHA512</span>
-                                <h3>🔐 Carteira Nativa NexGuard Quantum Vault ($NXG / Multichain)</h3>
-                            </div>
-                            <span id="vault-badge" class="tag">AUTOCUSTÓDIA BLINDADA</span>
+                            <div><span class="about-badge">🕵️ INTELIGÊNCIA ON-CHAIN • ANTI-PHISHING & HONEYPOT</span><h3>🔍 Radar Forense On-Chain (Endereços & Tokens)</h3></div>
+                            <span class="tag">GOPLUS INTEL</span>
                         </div>
-                        <p class="sub-info">Gere sua carteira nativa 100% offline com entropia de hardware e proteção ativa do motor FIM SHA-512.</p>
                         <div class="form-row" style="margin:8px 0;">
-                            <input type="password" id="vault-pwd" placeholder="Defina ou digite sua Senha Mestra (mín. 8 caracteres)...">
-                            <button class="btn-primary" onclick="createNativeVault()">⚛️ Gerar Carteira Quântica</button>
-                            <button class="btn-outline" onclick="unlockNativeVault()">🔓 Revelar Seed</button>
+                            <select id="oc-chain" style="max-width:165px;"><option value="1">Ethereum</option><option value="56">BNB Chain</option><option value="137">Polygon</option><option value="8453">Base</option></select>
+                            <input type="text" id="oc-addr" placeholder="Cole endereço 0x... ou contrato de token">
+                            <button class="btn-primary" onclick="runOnChainScan()">🛡️ Auditar Risco</button>
                         </div>
-                        <div id="vault-display" class="console-box" style="margin:0;">Status do Cofre: Verificando integridade quântica...</div>
+                        <div id="onchain-result" class="console-box" style="margin:0;">Aguardando endereço 0x... para rastreamento on-chain.</div>
                     </div>
-
                     <p class="sub-info">Conecte apenas seu endereço público. Nunca insira sua Seed Phrase. O Escudo Anti-Clipper protege seu Ctrl+C.</p>
                     <div class="form-row">
                         <select id="w3-net"><option>Ethereum / EVM</option><option>BNB Smart Chain</option><option>Polygon</option><option>Solana</option><option>Bitcoin</option></select>
@@ -201,56 +332,74 @@
                 <div class="box-panel glass-card">
                     <div class="box-head"><h3>📄 Auditoria Forense Persistente</h3><button class="btn-outline" onclick="loadModules()">🔄 Atualizar</button></div>
                     <table class="tbl"><thead><tr><th>Data/Hora</th><th>Módulo</th><th>Nível</th><th>Descrição</th><th>Ação</th></tr></thead><tbody id="logs-tbody"></tbody></table>
+                    <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn-primary" onclick="exportForensicReport()">📥 Exportar Dossiê Forense (.TXT)</button><button class="btn-outline" onclick="clearForensicHistory()">🧹 Limpar Logs de Teste</button></div>
                 </div>
             </div>
 
-            
-            <!-- ABA CONFIGURAÇÕES, PERSONALIZAÇÃO & SOBRE -->
+            <!-- ABA 8: CONFIGURAÇÕES -->
             <div id="tab-settings" class="tab-pane">
                 <div class="box-panel glass-card">
                     <div class="box-head">
                         <h3>⚙️ Central de Configurações, Planos & Identidade</h3>
-                        <span class="tag">NEXGUARD QUANTUM CORE v4.4</span>
+                        <span class="tag">QUANTUM XDR CORE v7.0 ENTERPRISE</span>
                     </div>
 
                     <div class="settings-grid">
                         <div class="set-card">
-                            <h4>👤 Perfil do Operador & Plano</h4>
-                            <p class="sub-info">Personalize sua identidade, foto e assinatura do software.</p>
-                            <label class="lbl">Nome de Exibição:</label>
-                            <input type="text" id="set-name" value="{{ profile.name }}" onchange="updateFromSettings()">
-                            <label class="lbl">Cargo / Título:</label>
-                            <input type="text" id="set-role" value="{{ profile.role }}" onchange="updateFromSettings()">
-                            <input type="file" id="avatar-input" accept="image/*" hidden onchange="uploadAvatar(event)">
-                            <div class="btn-group">
-                                <button class="btn-outline" onclick="document.getElementById('avatar-input').click()">🖼️ Alterar Foto</button>
-                                <button class="btn-outline" onclick="cycleEmoji()">🎭 Trocar Emoji</button>
-                            </div>
-                            <div class="plan-selector">
-                                <span class="lbl">Escolha seu Plano:</span>
-                                <div class="mode-row">
-                                    <span>FREE</span>
-                                    <label class="switch">
-                                        <input type="checkbox" id="mode-toggle" {% if profile.mode == 'PRO' %}checked{% endif %} onchange="toggleMode()">
-                                        <span class="slider"></span>
-                                    </label>
-                                    <span class="accent-txt">PRO ENTERPRISE</span>
-                                </div>
-                                <div id="mode-banner" class="mode-pill {{ 'pro-on' if profile.mode == 'PRO' else 'free-on' }}">
-                                    {{ 'PRO ENTERPRISE ATIVO' if profile.mode == 'PRO' else 'MODO RESIDENCIAL GRATUITO' }}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="set-card">
+    <h4>👤 Conta do Operador, Senha & Plano</h4>
+    <p class="sub-info">Suas configurações e senha ficam salvas permanentemente no cofre local.</p>
+    <label class="lbl">Nome de Exibição:</label>
+    <input type="text" id="set-name" value="{{ profile.name }}">
+    <label class="lbl">Cargo / Título:</label>
+    <input type="text" id="set-role" value="{{ profile.role }}">
+    <label class="lbl">🔐 Senha / PIN de Proteção da Conta (Opcional):</label>
+    <input type="password" id="set-pin" placeholder="Digite para definir ou alterar sua senha de acesso">
+    <input type="file" id="avatar-input" accept="image/*" hidden onchange="uploadAvatar(event)">
+    <div class="btn-group" style="margin-top:8px;">
+        <button class="btn-primary" onclick="saveFullAccountSettings()">💾 Salvar Conta & Senha</button>
+        <button class="btn-outline" onclick="document.getElementById('avatar-input').click()">🖼️ Foto</button>
+        <button class="btn-outline" onclick="cycleEmoji()">🎭 Ícone</button>
+    </div>
+    <div id="account-save-msg" style="font-size:11px; color:var(--green); margin-top:6px;"></div>
+    <div class="plan-selector" style="margin-top:10px;">
+        <span class="lbl">Escolha seu Plano:</span>
+        <div class="mode-row">
+            <span>FREE</span>
+            <label class="switch">
+                <input type="checkbox" id="mode-toggle" {% if profile.mode == 'PRO' %}checked{% endif %} onchange="toggleMode()">
+                <span class="slider"></span>
+            </label>
+            <span class="accent-txt">PRO ENTERPRISE</span>
+        </div>
+        <div id="mode-banner" class="mode-pill {{ 'pro-on' if profile.mode == 'PRO' else 'free-on' }}">
+            {{ 'PRO ENTERPRISE ATIVO' if profile.mode == 'PRO' else 'MODO RESIDENCIAL GRATUITO' }}
+        </div>
+    </div>
+</div>
+<div class="set-card">
                             <h4>🎨 Temas, Escala de Tela & Escudo Quântico</h4>
                             <p class="sub-info">Escolha as cores do painel e o tamanho do layout.</p>
                             <div class="theme-grid">
-                                <button class="theme-opt" style="border-color:#00f3ff; color:#00f3ff" onclick="setTheme('cyan')">● Quantum Cyan</button>
-                                <button class="theme-opt" style="border-color:#00ff88; color:#00ff88" onclick="setTheme('emerald')">● Matrix Emerald</button>
-                                <button class="theme-opt" style="border-color:#b829ff; color:#b829ff" onclick="setTheme('purple')">● Nebula Purple</button>
-                                <button class="theme-opt" style="border-color:#ff3b5c; color:#ff3b5c" onclick="setTheme('crimson')">● Crimson Alert</button>
-                            </div>
+    <label class="lbl" style="margin-top:10px;">🪟 Modo Dark Translúcido (Efeito Vidro Real):</label>
+<div style="display:flex; align-items:center; gap:10px; margin:6px 0 8px;">
+    <input type="range" id="top-alpha-slider" style="flex:1; accent-color:var(--accent); cursor:pointer;" min="35" max="98" value="{{ ((profile.transparency or 0.68) * 100)|int }}" oninput="setGlassAlpha(this.value / 100, false)" onchange="setGlassAlpha(this.value / 100, true)">
+    <strong id="alpha-pct-label" class="accent-txt">{{ ((profile.transparency or 0.68) * 100)|int }}%</strong>
+</div>
+<label class="lbl">☀️ Brilho & Luminosidade do Painel:</label>
+<div style="display:flex; align-items:center; gap:10px; margin:6px 0 10px;">
+    <input type="range" id="ui-brightness-slider" style="flex:1; accent-color:var(--green); cursor:pointer;" min="75" max="125" value="{{ ((profile.brightness or 1.0) * 100)|int }}" oninput="setUiBrightness(this.value / 100, false)" onchange="setUiBrightness(this.value / 100, true)">
+    <strong id="bright-pct-label" class="green-txt">{{ ((profile.brightness or 1.0) * 100)|int }}%</strong>
+</div>
+                                <div class="theme-grid-8">
+    <button class="theme-opt" style="border-color:#ffffff; color:#ffffff; background:#000" onclick="setTheme('oled')">🌑 Dark Full Black</button>
+    <button class="theme-opt" style="border-color:#ffb703; color:#ffb703; background:rgba(180,20,20,0.2)" onclick="setTheme('ironman')">🦾 Modo Homem de Ferro</button>
+    <button class="theme-opt" style="border-color:#00f3ff; color:#00f3ff" onclick="setTheme('cyan')">💎 Quantum Cyan</button>
+    <button class="theme-opt" style="border-color:#00ff88; color:#00ff88" onclick="setTheme('emerald')">🟢 Matrix Emerald</button>
+    <button class="theme-opt" style="border-color:#b829ff; color:#b829ff" onclick="setTheme('purple')">🟣 Nebula Purple</button>
+    <button class="theme-opt" style="border-color:#ff3b5c; color:#ff3b5c" onclick="setTheme('crimson')">🔴 Crimson Alert</button>
+    <button class="theme-opt" style="border-color:#ffd166; color:#ffd166" onclick="setTheme('gold')">🟡 Solar Gold</button>
+    <button class="theme-opt" style="border-color:#7dd3fc; color:#7dd3fc" onclick="setTheme('frost')">❄️ Arctic Frost</button>
+</div>
                             <label class="lbl">Tamanho / Escala do Layout:</label>
                             <div class="btn-group">
                                 <button class="btn-outline" onclick="setUiScale(0.9)">90%</button>
@@ -262,12 +411,43 @@
                         </div>
                     </div>
 
+                                        <div class="set-card" style="margin-bottom:14px;">
+                        <div class="box-head" style="margin-bottom:4px;">
+                            <h4>📡 Central de Disparo de Alertas (Discord, WhatsApp & E-mail)</h4>
+                            <span class="tag">NOTIFICAÇÃO INSTANTÂNEA</span>
+                        </div>
+                        <p class="sub-info">Receba alertas imediatos no celular ou servidor sempre que o NexGuard bloquear uma intrusão.</p>
+                        <div class="settings-grid" style="margin-bottom:6px;">
+                            <div>
+                                <label class="lbl">💬 Webhook do Discord (URL):</label>
+                                <input type="text" id="cfg-discord" placeholder="https://discord.com..."><label class="lbl">✨ Chave API Google Gemini (AI Gateway):</label><input type="password" id="cfg-gemini" placeholder="AIzaSy... (Opcional)">
+                                <label class="lbl">📱 WhatsApp (DDI+DDD+Número, ex: 5511999999999):</label>
+                                <input type="text" id="cfg-wpp-phone" placeholder="5511999999999">
+                                <label class="lbl">🔑 API Key CallMeBot (WhatsApp):</label>
+                                <input type="password" id="cfg-wpp-key" placeholder="Chave API gratuita do CallMeBot">
+                            </div>
+                            <div>
+                                <label class="lbl">📧 E-mail de Destino para Alertas:</label>
+                                <input type="email" id="cfg-email-to" placeholder="seuemail@gmail.com">
+                                <label class="lbl">📤 E-mail Remetente (Gmail SMTP):</label>
+                                <input type="email" id="cfg-smtp-user" placeholder="seuemail@gmail.com">
+                                <label class="lbl">🔐 Senha de App do Gmail (16 dígitos):</label>
+                                <input type="password" id="cfg-smtp-pass" placeholder="Senha de aplicativo Google">
+                            </div>
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn-primary" onclick="saveAlertChannels()">💾 Salvar Canais de Alerta</button>
+                            <button class="btn-outline" onclick="testAlertChannels()">🚀 Disparar Teste Agora</button>
+                        </div>
+                        <div id="alert-test-msg" class="console-box" style="margin-top:8px; margin-bottom:0;">Status: Configure seus canais acima e clique em Disparar Teste.</div>
+                    </div>
+
                     <div class="about-quantum">
                         <div class="about-badge">⚛️ A REVOLUÇÃO DA PROTEÇÃO QUÂNTICA</div>
-                        <h3>Sobre o NexGuard XDR</h3>
-                        <p>O <strong>NexGuard XDR</strong> unifica os três pilares de defesa ativa (<strong>FIM SHA-512</strong>, <strong>Bruteforce Detector</strong> e <strong>SOAR Engine</strong>) com <strong>Proteção Gamer/Social</strong>, <strong>Carteira Nativa Quantum Vault ($NXG)</strong>, <strong>Navegador Blindado</strong> e um <strong>Copiloto de IA 24/7</strong> — construído sob a LGPD e autocustódia total.</p>
+                        <h3>Sobre o QUANTUM XDR</h3>
+                        <p>O <strong>QUANTUM XDR</strong> unifica os três pilares de defesa ativa (<strong>FIM SHA-512</strong>, <strong>Bruteforce Detector</strong> e <strong>SOAR Engine</strong>) com <strong>Proteção Gamer/Social</strong>, <strong>Carteira Nativa Quantum Vault ($QXDR)</strong> e um <strong>Copiloto de IA 24/7</strong> — construído sob a LGPD e autocustódia total.</p>
                         <div class="about-specs">
-                            <span><strong>Versão:</strong> 4.4.0 Quantum Edition</span>
+                            <span><strong>Versão:</strong> 6.0.0 Quantum & Family Defense</span>
                             <span><strong>Arquitetura:</strong> Windows & Linux Multiplataforma</span>
                             <span><strong>Licença:</strong> MIT Open-Source / Pro Enterprise</span>
                             <span><strong>Fundador:</strong> Izael (Zael85)</span>
@@ -280,33 +460,55 @@
             <section class="bottom-terminal glass-card">
                 <div class="term-head">FLUXO DE EVENTOS DE SEGURANÇA EM TEMPO REAL</div>
                 <div id="log-stream" class="term-body">
-                    <div>[SISTEMA] NexGuard XDR v3.0 operacional em {{ os_name }}. Copiloto 24/7 online.</div>
+                    <div>[SISTEMA] QUANTUM XDR v7.0 ENTERPRISE operacional em {{ os_name }}. Sentinela IA pronto no canto inferior direito.</div>
                 </div>
             </section>
         </main>
-
-        <!-- COLUNA 3: COPILOTO IA 24/7 -->
-        <aside class="copilot-panel glass-card">
-            <div class="cop-head">
-                <span class="dot-live"></span>
-                <div><strong>Copiloto NexGuard IA</strong><small>Guardião Pessoal 24/7</small></div>
-            </div>
-
-            <div id="chat-box" class="chat-messages">
-                <div class="msg ai">🛡️ Olá! Sou seu assistente de segurança 24/7. Posso mudar a cor do tema, testar senhas, vigiar suas carteiras Web3 ou simular um ataque agora.</div>
-            </div>
-
-            <div class="quick-controls">
-                <button class="btn-danger-full" onclick="toggleQuarantine()" data-tip="Isola imediatamente a máquina da rede em caso de ataque crítico">🚨 Isolar Host (Quarentena)</button>
-                <button class="btn-sim-full" onclick="triggerSimulation()" data-tip="Simula uma tentativa de invasão para testar o bloqueio SOAR ao vivo">⚡ Simular Ataque (Teste)</button>
-            </div>
-
-            <div class="chat-input-row">
-                <input type="text" id="chat-input" placeholder="Peça algo ao Copiloto..." onkeypress="if(event.key==='Enter') sendChat()">
-                <button class="btn-send" onclick="sendChat()">➤</button>
-            </div>
-        </aside>
     </div>
+
+    <!-- BOTÃO ROBOZINHO FLUTUANTE NO CANTO INFERIOR DIREITO -->
+    <div id="ai-launcher" class="ai-launcher" onclick="toggleCopilot()" data-tip="Clique para abrir o Sentinela IA (Atalho: Ctrl+K)">
+        <div class="ai-bubble">
+            <span>Precisa de ajuda? 👋</span>
+            <small>Clique para abrir IA</small>
+        </div>
+        <div class="ai-bot-avatar">
+            <span class="bot-face">🤖</span>
+            <span class="bot-wave">👋</span>
+        </div>
+    </div>
+
+    <!-- GAVETA FLUTUANTE TRANSLÚCIDA DO COPILOTO IA -->
+    <aside id="copilot-drawer" class="copilot-drawer">
+        <div class="cop-head">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span class="dot-live"></span>
+                <div><strong>Sentinela Quantum IA</strong><small>Assistente Autônomo 24/7</small></div>
+            </div>
+            <button class="win-btn" onclick="toggleCopilot()" data-tip="Recolher para robozinho">✕</button>
+        </div>
+
+        <div id="chat-box" class="chat-messages">
+            <div class="msg ai">👋 Olá, <strong>{{ profile.name }}</strong>! Estou operando em modo discreto. Posso auditar processos pesados, checar rede, mudar o tema ou simular ataques. Como posso ajudar?</div>
+        </div>
+
+        <div class="ai-chips">
+            <button onclick="quickAsk('auditar processos')">📊 Processos</button>
+            <button onclick="quickAsk('checar rede')">🌐 Rede</button>
+            <button onclick="quickAsk('fazer varredura')">🎯 Scan 360°</button>
+            <button onclick="quickAsk('tema verde')">🎨 Tema Verde</button>
+        </div>
+
+        <div class="quick-controls">
+            <button class="btn-danger-full" onclick="toggleQuarantine()">🚨 Isolar Host (Quarentena)</button>
+            <button class="btn-sim-full" onclick="triggerSimulation()">⚡ Simular Ataque (Teste)</button>
+        </div>
+
+        <div class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="Pergunte ao Sentinela IA..." onkeypress="if(event.key==='Enter') sendChat()">
+            <button class="btn-send" onclick="sendChat()">➤</button>
+        </div>
+    </aside>
 
     <script src="{{ url_for('static', filename='js/hud.js') }}"></script>
 </body>
