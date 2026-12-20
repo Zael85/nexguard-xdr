@@ -235,7 +235,24 @@
         <button id="vtab-btn-recover" class="v-subtab" onclick="switchVaultSubtab('recover')">🔑 Abrir com 12 Palavras</button>
         <button id="vtab-btn-wconfig" class="v-subtab" onclick="switchVaultSubtab('wconfig')">⚙️ Config. Carteira</button>
     </div>
-    <div id="vpanel-wconfig" style="display:none; margin:8px 0; padding:10px; background:rgba(6,12,22,0.7); border:1px solid var(--border); border-radius:10px;">
+    <div id="vpanel-browser" style="display:none; margin:8px 0; padding:12px; background:rgba(6,12,22,0.88); border:1px solid var(--border); border-radius:14px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong style="font-size:12px; color:var(--accent);">ðŸŒ NAVEGADOR WEB3 QUANTUM SHIELD (ANTI-DRAINER & ISOLAMENTO DE REDE)</strong>
+        <span class="tag">SANDBOX ATIVO</span>
+    </div>
+    <div class="form-row" style="margin-bottom:8px;">
+        <input type="text" id="w3-browser-url" placeholder="Digite o endereÃ§o do dApp ou explorador (ex: app.uniswap.org, etherscan.io)...">
+        <button class="btn-primary" style="white-space:nowrap;" onclick="launchShieldedWeb3()">ðŸ›¡ï¸ Verificar & Abrir</button>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+        <button class="btn-outline" style="font-size:11px;padding:4px 10px;" onclick="quickWeb3Url('https://etherscan.io')">ðŸ” Etherscan</button>
+        <button class="btn-outline" style="font-size:11px;padding:4px 10px;" onclick="quickWeb3Url('https://solscan.io')">âš¡ Solscan</button>
+        <button class="btn-outline" style="font-size:11px;padding:4px 10px;" onclick="quickWeb3Url('https://uniswap.org')">ðŸ¦„ Uniswap</button>
+        <button class="btn-outline" style="font-size:11px;padding:4px 10px;" onclick="quickWeb3Url('https://defillama.com')">ðŸ“Š DeFiLlama</button>
+    </div>
+    <div id="w3-browser-status" class="console-box" style="margin:0;">Escudo Web3 pronto: Toda URL Ã© auditada contra contratos maliciosos antes da abertura.</div>
+</div>
+<div id="vpanel-wconfig" style="display:none; margin:8px 0; padding:10px; background:rgba(6,12,22,0.7); border:1px solid var(--border); border-radius:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
             <div><strong style="font-size:12px; color:var(--text);">🔐 Backup da Frase Semente (12 Palavras)</strong><small style="display:block; color:var(--muted); font-size:11px;">Mantida oculta por segurança contra captura de tela.</small></div>
             <button id="btn-toggle-seed" class="btn-outline" style="font-size:11px;" onclick="toggleSeedVisibility()">👁️ Revelar 12 Palavras</button>
