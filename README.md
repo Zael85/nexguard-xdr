@@ -29,11 +29,11 @@ O projeto reúne em uma única interface ferramentas de integridade de arquivos,
 ## Como executar
 
 ### Opção 1: Executável pronto (Windows)
-Baixe o arquivo **`Quantum_XDR.exe`** na aba [Releases](https://github.com) e execute diretamente.
+Baixe o arquivo **`Quantum_XDR.exe`** na aba [Releases](https://github.com/Zael85/quantum-xdr/releases) e execute diretamente.
 
 ### Opção 2: Via código-fonte (Windows e Linux)
 ```bash
-git clone https://github.com
+git clone https://github.com/Zael85/quantum-xdr.git
 cd quantum-xdr
 python -m venv venv
 # Windows: .\venv\Scripts\activate | Linux: source venv/bin/activate
@@ -57,5 +57,6 @@ python app.py
 
 ## Autor & Licença
 
-Desenvolvido por **Izael Rodrigues ([Zael85](https://github.com))** sob a licença [MIT](LICENSE).
+Desenvolvido por **Izael Rodrigues ([Zael85](https://github.com/Zael85))** sob a licença [MIT](LICENSE).
+
 
