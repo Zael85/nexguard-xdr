@@ -1,7 +1,7 @@
 # 🏗️ 01. Arquitetura Técnica & Motores de Defesa
 
 ## 1. Visão Geral da Engenharia
-O **NexGuard XDR** opera sob uma arquitetura modular desacoplada em Python, dividida em três camadas:
+O **QUANTUM XDR** opera sob uma arquitetura modular desacoplada em Python, dividida em três camadas:
 - **Camada de Sensores & Daemon 24/7 (`core/` + Thread Autônoma):** Coleta telemetria de hardware (temperatura da CPU, carga, RAM, I/O de rede, processos) e executa ciclos contínuos de auditoria em segundo plano.
 - **Camada de Orquestração & API (`app.py`):** Servidor local REST de baixa latência (`127.0.0.1:5050`) que processa eventos, grava logs forenses imutáveis em JSON e aciona regras nativas de firewall.
 - **Camada de Experiência & Comando (`ui/` + PyWebView):** Janela desktop nativa sem bordas (*frameless*), redimensionável, equipada com *Smart Cyber-Tooltips*, Osciloscópio Multi-Canal (3 ondas independentes) e áudio sintético.

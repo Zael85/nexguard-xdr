@@ -6,4 +6,4 @@
 
 ## 2. Autocustódia & Conformidade Web3 (Lei nº 14.478/2022)
 - O *Quantum Vault* é estritamente autocustodial (*non-custodial*): apenas o usuário possui acesso à sua Senha Mestra e *Seed Phrase*.
-- O token `$NXG` possui finalidade exclusivamente utilitária e de governança dentro do ecossistema NexGuard.
+- O token `$QXDR` possui finalidade exclusivamente utilitária e de governança dentro do ecossistema NexGuard.
