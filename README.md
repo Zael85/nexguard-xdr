@@ -1,4 +1,4 @@
-# QUANTUM XDR (`$QXDR`)
+﻿# QUANTUM XDR (`$QXDR`)
 
 [![License: MIT](https://shields.io)](LICENSE)
 [![Version](https://shields.io)]()
@@ -58,3 +58,4 @@ python app.py
 ## Autor & Licença
 
 Desenvolvido por **Izael Rodrigues ([Zael85](https://github.com))** sob a licença [MIT](LICENSE).
+
