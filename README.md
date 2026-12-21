@@ -1,4 +1,4 @@
-# ⚛️🛡️ NexGuard XDR — A Revolução da Proteção Quântica
+﻿# ⚛️🛡️ NexGuard XDR — A Revolução da Proteção Quântica
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-ff3b5c?style=for-the-badge&labelColor=060b14" alt="License: MIT" /></a>
@@ -60,3 +60,4 @@ python app.py
 
 ## ⚖️ Licença e Autoria
 Desenvolvido por **Izael ([Zael85](https://github.com))** • Distribuído sob a **[Licença MIT](LICENSE)**.
+
