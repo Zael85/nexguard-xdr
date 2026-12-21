@@ -86,6 +86,7 @@ function switchTab(tabId, btn) {
     document.getElementById(tabId).classList.add('active');
     if (btn) btn.classList.add('active');
     if (tabId !== 'tab-home') loadModules();
+    if (tabId === 'tab-procs') loadProcesses();
 }
 
 async function updateTelemetry() {
@@ -1067,3 +1068,38 @@ renderWalletPortfolio = function(address) {
     grid.innerHTML = `<div class='starkey-hero'><div style='display:flex;justify-content:space-between;align-items:center;'><div><small style='color:var(--muted);font-size:10px;'>SALDO TOTAL MULTICHAIN (TEMPO REAL)</small><div style='font-size:26px;font-weight:800;color:var(--text);'>$ ${totalUsd.toFixed(2)} <span style='font-size:12px;color:var(--green);'>USD • R$ ${totalBrl.toFixed(2)}</span></div></div><span class='tag'>${address.slice(0,8)}...${address.slice(-4)}</span></div><div class='starkey-actions'><button class='sk-act-btn' onclick="toggleWalletAction('send')"><span class='sk-act-ico'>📤</span>Enviar</button><button class='sk-act-btn' onclick="toggleWalletAction('receive')"><span class='sk-act-ico'>📥</span>Receber</button><button class='sk-act-btn' onclick="switchVaultSubtab('browser')"><span class='sk-act-ico'>🌐</span>dApps Web3</button><button class='sk-act-btn' onclick="toggleWalletAction('history')"><span class='sk-act-ico'>📜</span>Extrato</button><button class='sk-act-btn' onclick="copyWalletAddress()"><span class='sk-act-ico'>📋</span>Copiar</button></div></div>` + rows.map(r => { const up = r.chg >= 0; return `<div class='sk-row'><div style='display:flex;align-items:center;gap:10px;min-width:175px;'>${COIN_SVGS[r.key]||''}<div><strong>${r.sym}</strong> <span style='font-size:11px;color:var(--muted);'>${r.price}</span><small style='display:block;color:var(--muted);font-size:10.5px;'>${r.name}</small></div></div><div>${buildSparklineSVG(r.spark, up)}</div><div style='text-align:right;'><strong style='font-family:Consolas,monospace;font-size:13px;'>${r.bal}</strong><small style='display:block;color:${up?'var(--green)':'var(--red)'};font-size:10.5px;'>${r.sub} • ${up?'+':''}${r.chg.toFixed(2)}%</small></div></div>`; }).join('');
     wrap.style.display = 'block';
 };
+
+async function inspectThreatIp() {
+    const ip = document.getElementById('intel-ip-input').value.trim();
+    if (!ip) return;
+    const box = document.getElementById('intel-result');
+    box.innerText = `🔍 Consultando OSINT, Geolocalização e AbuseIPDB para ${ip}...`;
+    const res = await fetch('/api/intel/check', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ ip }) });
+    const d = await res.json();
+    box.innerText = `🌍 IP: ${d.ip} | País: ${d.country} (${d.city}) | Provedor: ${d.isp} | Veredito: ${d.verdict}`;
+    appendLog(`[THREAT-INTEL] ${d.ip} -> ${d.country} | ${d.isp} | ${d.verdict}`);
+    addChatMsg(`🌍 Rastreamento **${d.ip}**: Localizado em **${d.country}** (${d.isp}). Veredito: **${d.verdict}**.`, 'ai');
+    playCyberBeep(d.abuse_score >= 50 ? 340 : 860, 0.09);
+}
+
+async function loadProcesses() {
+    const res = await fetch('/api/processes');
+    const d = await res.json();
+    const tbody = document.getElementById('procs-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = d.processes.map(p => `<tr><td>${p.pid}</td><td><strong>${p.name}</strong></td><td>${p.cpu}%</td><td>${p.ram}%</td><td class="${p.risk==='ALTO'?'accent-txt':'green-txt'}">${p.risk}</td><td><button class="btn-danger" style="padding:3px 8px;font-size:10px;" onclick="killProc(${p.pid})">Encerrar</button></td></tr>`).join('');
+}
+
+async function killProc(pid) {
+    const res = await fetch('/api/processes/kill', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ pid }) });
+    const d = await res.json();
+    appendLog(`[ANTI-KEYLOGGER] ${d.msg}`);
+    addChatMsg(`🛡️ ${d.msg}`, 'ai');
+    loadProcesses();
+}
+
+function saveAbuseKey() {
+    const key = document.getElementById('set-abuse-key').value.trim();
+    saveProfile({ abuseipdb_key: key });
+    appendLog('[THREAT-INTEL] Chave API AbuseIPDB salva no perfil local.');
+}

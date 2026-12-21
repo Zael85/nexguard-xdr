@@ -191,6 +191,12 @@ def simulate_attack():
 @app.route('/api/copilot', methods=['POST'])
 def copilot_chat():
     msg = request.json.get("message", "").lower()
+    ip_match = re.search(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", msg)
+    if ip_match:
+        info = enrich_ip(ip_match.group(0))
+        reply = f"🌍 **Threat Intel ({info['ip']}):** Pais: **{info['country']}** ({info['city']}) | Provedor: **{info['isp']}** | Veredito: **{info['verdict']}**."
+        return jsonify({"reply": reply, "action": None})
+
     action = None
     if any(w in msg for w in ["roxo", "purple", "violeta"]):
         action = {"type": "theme", "value": "purple"}
@@ -570,6 +576,30 @@ def api_web3_browse_check():
         return jsonify({'ok': False, 'blocked': True, 'url': url, 'msg': 'ðŸš¨ BLOQUEADO PELO ESCUDO QUANTUM: DomÃ­nio suspeito de Drainer/Phishing Web3!'})
     log_forensic('WEB3-BROWSER', 'INFO', f'SessÃ£o Web3 isolada verificada: {url}', 'ESCUDADA')
     return jsonify({'ok': True, 'blocked': False, 'url': url, 'msg': 'ðŸ›¡ï¸ PerÃ­metro Web3 verificado! ConexÃ£o isolada contra assinatura cega.'})
+
+
+from core.threat_intel import enrich_ip
+from core.process_guard import scan_processes, kill_process_by_pid
+
+@app.route('/api/intel/check', methods=['POST'])
+def intel_check():
+    ip = request.json.get("ip", "").strip()
+    info = enrich_ip(ip)
+    log_forensic("THREAT-INTEL", "ALTO" if info["abuse_score"] >= 50 else "INFO",
+                 f"OSINT IP {info['ip']}: {info['country']} ({info['isp']}) - {info['verdict']}", "ENRIQUECIDO")
+    return jsonify(info)
+
+@app.route('/api/processes')
+def api_processes():
+    return jsonify(scan_processes())
+
+@app.route('/api/processes/kill', methods=['POST'])
+def api_kill_process():
+    pid = request.json.get("pid")
+    res = kill_process_by_pid(pid)
+    if res.get("ok"):
+        log_forensic("ANTI-KEYLOGGER", "CRITICO", res["msg"], "PROCESSO ENCERRADO")
+    return jsonify(res)
 
 def start_server():
     app.run(host='127.0.0.1', port=5050, debug=False, use_reloader=False)

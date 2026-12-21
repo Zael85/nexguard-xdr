@@ -161,7 +161,13 @@
             <!-- ABA 3: REDE -->
             <div id="tab-net" class="tab-pane">
                 <div class="box-panel glass-card">
-                    <div class="box-head"><h3>🛡️ Conexões Ativas & Portas Críticas</h3><button class="btn-outline" onclick="loadModules()">🔍 Atualizar</button></div>
+                    <div class="box-head"><h3>🛡️ Conexões Ativas, Geolocalização & Threat Intelligence</h3><button class="btn-outline" onclick="loadModules()">🔍 Atualizar Sockets</button></div>
+                    <div class="form-row" style="margin:8px 0;">
+                        <input type="text" id="intel-ip-input" placeholder="Rastrear IP suspeito (Ex: 8.8.8.8 ou 185.220.101.45)...">
+                        <button class="btn-primary" onclick="inspectThreatIp()">🌍 Rastrear IP (OSINT + AbuseIPDB)</button>
+                    </div>
+                    <div id="intel-result" class="console-box" style="margin-bottom:10px;">Threat Intelligence Pronto: Digite um IP acima ou pergunte ao Copiloto IA (ex: "Analisar IP 8.8.8.8").</div>
+
                     <div class="settings-grid" style="margin-bottom:12px;">
                         <div class="set-card">
                             <div class="box-head"><h4>📡 Ativos na Rede Local (LAN / Wi-Fi)</h4><button class="btn-outline" onclick="scanLanDevices()">🔄 Varrer Rede</button></div>
@@ -367,7 +373,11 @@
     <p class="sub-info">Suas configurações e senha ficam salvas permanentemente no cofre local.</p>
     <label class="lbl">Nome de Exibição:</label>
     <input type="text" id="set-name" value="{{ profile.name }}">
-    <label class="lbl">Cargo / Título:</label>
+    
+                            <label class="lbl">Chave API AbuseIPDB (Opcional - Threat Intel):</label>
+                            <input type="password" id="set-abuse-key" value="{{ profile.abuseipdb_key or '' }}" placeholder="Cole sua API Key gratuita do AbuseIPDB..." onchange="saveAbuseKey()">
+
+                            <label class="lbl">Cargo / Título:</label>
     <input type="text" id="set-role" value="{{ profile.role }}">
     <label class="lbl">🔐 Senha / PIN de Proteção da Conta (Opcional):</label>
     <input type="password" id="set-pin" placeholder="Digite para definir ou alterar sua senha de acesso">
@@ -470,6 +480,22 @@
                             <span><strong>Fundador:</strong> Izael (Zael85)</span>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            
+            <!-- ABA MONITOR DE PROCESSOS & ANTI-KEYLOGGER -->
+            <div id="tab-procs" class="tab-pane">
+                <div class="box-panel glass-card">
+                    <div class="box-head">
+                        <h3>🧬 Guardião de Processos, Anti-Keylogger & Anti-Stealer</h3>
+                        <button class="btn-outline" onclick="loadProcesses()">🔄 Escanear Processos</button>
+                    </div>
+                    <p class="sub-info">Inspeção comportamental em tempo real contra keyloggers, infostealers e scripts ocultos.</p>
+                    <table class="tbl">
+                        <thead><tr><th>PID</th><th>Processo</th><th>CPU %</th><th>RAM %</th><th>Status</th><th>Ação</th></tr></thead>
+                        <tbody id="procs-tbody"></tbody>
+                    </table>
                 </div>
             </div>
 
